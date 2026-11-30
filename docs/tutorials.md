@@ -47,6 +47,13 @@ activate the vitrual environment.
     ![PowerShell console output continued](
         img/datashop_toolbox_installation2.png)
 
+    ```powershell
+    (venv) PS C:\dfo-mpo\test> uv pip freeze > requirements.txt 
+    (venv) PS C:\dfo-mpo\test> uv add -r requirements.txt
+    Resolved 58 packages in 2.47s
+    Checked 57 packages in 80ms
+    ```
+    
 === "Linux and macOS"
 
     ```bash

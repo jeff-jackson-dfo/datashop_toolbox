@@ -62,7 +62,7 @@ class OdfHeader(ValidatedBase, BaseHeader):
 
     model_config = ConfigDict(validate_assignment=True)
 
-    file_specification: str = ""
+    file_specification: str = ''
     odf_specification_version: float = BaseHeader.NULL_VALUE
 
     cruise_header: CruiseHeader = Field(default_factory=CruiseHeader)
@@ -240,7 +240,7 @@ class OdfHeader(ValidatedBase, BaseHeader):
         if file_version == 2.0:
             self.odf_specification_version = 2.0
             odf_output = "ODF_HEADER,\n"
-            odf_output += f"  FILE_SPECIFICATION = {self.file_specification},\n"
+            odf_output += f"  FILE_SPECIFICATION = '{self.file_specification}',\n"
             odf_output += add_commas(self.cruise_header.print_object())
             odf_output += add_commas(self.event_header.print_object())
             odf_output += add_commas(self.instrument_header.print_object())
@@ -267,7 +267,7 @@ class OdfHeader(ValidatedBase, BaseHeader):
         elif file_version >= 3:
             self.odf_specification_version = 3.0
             odf_output = "ODF_HEADER\n"
-            odf_output += f"  FILE_SPECIFICATION = {self.file_specification}\n"
+            odf_output += f"  FILE_SPECIFICATION = '{self.file_specification}'\n"
             odf_output += f"  ODF_SPECIFICATION_VERSION = {self.odf_specification_version}\n"
             odf_output += self.cruise_header.print_object() + "\n"
             odf_output += self.event_header.print_object() + "\n"
@@ -995,7 +995,7 @@ def main():
         # Prior to loading data into an Oracle database, the null values need to be replaced with None values.
         new_df = odf.null2empty(odf.data.data_frame)
         odf.data.data_frame = new_df.copy()
-        
+
         print(odf.data.data_frame.head())
 
         # Remove the CRAT_01 parameter.
@@ -1071,10 +1071,10 @@ def main():
         # my_file = 'mtr_79999_46_61036_14400.odf'
         # my_file = 'MADCPS_BCD2004909_1544_1269-60_3600.ODF' # Fails due to bad null_value in SYTM parameter header and bad data in SYTM channel.  # noqa: E501
         # my_file = "MCTD_CAR2023648_2264_11689_1800.ODF"
-        
+
         # my_file = "CTD_AT4802_008_1_DN.ODF"
         # my_path = "C:/DFO-MPO/DEV/GitHub/datashop_toolbox/"
-        
+
         my_file = 'CTD_HUD2001009_1_1_DN.ODF'
         my_path = "C:/DFO-MPO/DEV/Data/2001/HUD2001009/ODF/"
 
@@ -1085,7 +1085,7 @@ def main():
         # input_file_path = Path(my_path, "sampledata/ctd/" + my_file)
         input_file_path = Path(my_path, my_file)
         if input_file_path.exists():
-            odf.read_odf(input_file_path)    
+            odf.read_odf(input_file_path)
 
             # Add a new History Header to record the modifications that are made.
             odf.add_history()
