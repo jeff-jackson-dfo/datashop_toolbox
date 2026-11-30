@@ -199,9 +199,9 @@ class OdfHeader(ValidatedBase, BaseHeader):
         for key, value in odf_dict.items():
             match key.strip():
                 case "FILE_SPECIFICATION":
-                    self._file_specification = value.strip()
+                    self.file_specification = value.strip()
                 case "ODF_SPECIFICATION_VERSION":
-                    self._odf_specification_version = value.strip()
+                    self.odf_specification_version = value.strip()
         return self
 
     def print_object(self, file_version: float = 2.0) -> str:
@@ -831,6 +831,8 @@ def main():
         # odf.add_history()
         user = "Jeff Jackson"
         odf.log_odf_message(f"{user} made the following modifications to this file:", "base")
+
+        odf.populate_object()
 
         # Modify some of the odf metadata
         odf.cruise_header.set_logger_and_config(odf.logger, odf.config)
