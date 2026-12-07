@@ -241,6 +241,12 @@ class TestFindLinesWithText:
     def test_non_string_lines_are_skipped(self):
         assert find_lines_with_text(["abc", 5, None], ["abc"]) == [(0, "abc")]
 
+    def test_works_on_lines_read_from_a_file(self, tmp_path):
+        path = tmp_path / "f.txt"
+        path.write_text("Line one\nLine two with keyword\nLine three\nAnother keyword line\n", encoding="utf-8")
+        matches = find_lines_with_text(read_file_lines(path), ["keyword"])
+        assert matches == [(1, "Line two with keyword"), (3, "Another keyword line")]
+
     def test_substrings_must_be_list_of_str(self):
         with pytest.raises(TypeError):
             find_lines_with_text(["a"], "a")
