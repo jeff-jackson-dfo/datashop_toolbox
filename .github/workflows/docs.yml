@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   deploy:
@@ -35,9 +35,27 @@ jobs:
       - name: Build the site
         run: zensical build --clean
 
+      - name: Debug build output
+        run: |
+          echo "Working directory:"
+          pwd
+
+          echo ""
+          echo "Files:"
+          ls -la
+
+          echo ""
+          echo "Directories:"
+          find . -maxdepth 2 -type d | sort
+
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
 
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verify site exists
+        run: |
+          test -d site
+          find site | head -50
