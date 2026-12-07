@@ -282,7 +282,7 @@ class GeneralCalHeader(ValidatedBase, BaseHeader):
             general_dict = list_to_dict(tokens)
             for key, value in general_dict.items():
                 key = key.strip().upper()
-                value = value.strip()
+                value = value.strip("' ")
                 match key:
                     case "PARAMETER_CODE":
                         self.parameter_code = value
