@@ -300,23 +300,11 @@ class TestSmallHelpers:
 # Known defects (strict xfail: these start failing the suite as soon as the bug is fixed)
 # ---------------------------------------------------------------------------
 class TestKnownDefects:
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AttributeError,
-        reason="Known bug: add_to_history appends the bare string to history_headers when there is no history "
-        "header yet, so print_object (which calls add_log_to_history) later fails with "
-        "\"'str' object has no attribute 'print_object'\".",
-    )
     def test_logged_change_without_history_header_can_be_printed(self):
         odf = OdfHeader(file_specification="CTD_X_001_1_DN")
         odf.add_to_log("In Cruise Header field PLATFORM was changed")
         odf.print_object()
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="Probable bug: CruiseHeader.print_object(3.0) emits AREA_OF_OPERATION, but OdfHeader.print_object "
-        "calls it without passing file_version, so version 3 output never contains that line.",
-    )
     def test_v3_output_includes_area_of_operation(self, sample_odf):
         assert "  AREA_OF_OPERATION = ''" in sample_odf.print_object(file_version=3.0).splitlines()
 
