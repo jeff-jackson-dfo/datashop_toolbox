@@ -1,9 +1,10 @@
 from datetime import datetime
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 
 import numpy as np
 import pandas as pd
+from pandas import Series
 from pydantic import ConfigDict, Field, field_validator
 from termcolor import colored
 
@@ -62,7 +63,7 @@ class OdfHeader(ValidatedBase, BaseHeader):
 
     model_config = ConfigDict(validate_assignment=True)
 
-    file_specification: str = ''
+    file_specification: str = ""
     odf_specification_version: float = BaseHeader.NULL_VALUE
 
     cruise_header: CruiseHeader = Field(default_factory=CruiseHeader)
@@ -156,10 +157,7 @@ class OdfHeader(ValidatedBase, BaseHeader):
             TypeError: If an item does not provide a ``print_object`` method.
         """
         if not all(hasattr(item, "print_object") for item in v):
-            raise TypeError(
-                f"All elements in {field.name} must be valid header objects "
-                f"with a 'print_object' method."
-            )
+            raise TypeError(f"All elements in {field.name} must be valid header objects with a 'print_object' method.")
         return v
 
     @field_validator("quality_header", "meteo_header")
@@ -249,9 +247,7 @@ class OdfHeader(ValidatedBase, BaseHeader):
                 if header is not None:
                     odf_output += add_header_output(header)
 
-            for cal in (
-                self.general_cal_headers + self.polynomial_cal_headers + self.compass_cal_headers
-            ):
+            for cal in self.general_cal_headers + self.polynomial_cal_headers + self.compass_cal_headers:
                 odf_output += add_commas(cal.print_object())
 
             for hist in self.history_headers:
@@ -278,9 +274,7 @@ class OdfHeader(ValidatedBase, BaseHeader):
 
             odf_output += self.instrument_header.print_object() + "\n"
 
-            for cal in (
-                self.general_cal_headers + self.polynomial_cal_headers + self.compass_cal_headers
-            ):
+            for cal in self.general_cal_headers + self.polynomial_cal_headers + self.compass_cal_headers:
                 odf_output += cal.print_object() + "\n"
 
             for hist in self.history_headers:
@@ -388,9 +382,9 @@ class OdfHeader(ValidatedBase, BaseHeader):
         # Loop through the header lines, populating the OdfHeader object as it goes.
         for i in range(ndf):
             header_block = str(header_blocks_df.at[i, "name"])
-            x = int(header_field_range.at[i, "Start"]) # pyright: ignore[reportArgumentType]
-            y = int(header_field_range.at[i, "End"]) # pyright: ignore[reportArgumentType]
-            block_lines = header_lines[x:y + 1]
+            x = int(header_field_range.at[i, "Start"])  # pyright: ignore[reportArgumentType]
+            y = int(header_field_range.at[i, "End"])  # pyright: ignore[reportArgumentType]
+            block_lines = header_lines[x : y + 1]
             match header_block:
                 case "COMPASS_CAL_HEADER":
                     compass_cal_header = CompassCalHeader()
@@ -441,13 +435,10 @@ class OdfHeader(ValidatedBase, BaseHeader):
             if parameter_code[0:4] == "SYTM":
                 parameter_formats[parameter_code] = f"{parameter.print_field_width}"
             else:
-                parameter_formats[parameter_code] = (
-                    f"{parameter.print_field_width}.{parameter.print_decimal_places}"
-                )
+                parameter_formats[parameter_code] = f"{parameter.print_field_width}.{parameter.print_decimal_places}"
         if isinstance(data_lines, list):
             self.data.populate_object(parameter_list, parameter_formats, data_lines)
         return self
-
 
     def update_odf(self) -> None:
         """Update derived ODF metadata from the current contents.
@@ -472,11 +463,17 @@ class OdfHeader(ValidatedBase, BaseHeader):
 
         # Update event header information if required.
         if self.event_header.min_depth is BaseHeader.NULL_VALUE and "DEPH_01" in self.data.parameter_list:
-            self.event_header.min_depth = self.data.data_frame["DEPH_01"].min()
-            self.event_header.max_depth = self.data.data_frame["DEPH_01"].max()
+            deph: Series = cast(Series, self.data.data_frame["DEPH_01"])
+            min_depth = deph.min()
+            max_depth = deph.max()
+            self.event_header.min_depth = BaseHeader.NULL_VALUE if pd.isna(min_depth) else float(min_depth)
+            self.event_header.max_depth = BaseHeader.NULL_VALUE if pd.isna(max_depth) else float(max_depth)
         elif self.event_header.min_depth is BaseHeader.NULL_VALUE and "PRES_01" in self.data.parameter_list:
-            self.event_header.min_depth = self.data.data_frame["PRES_01"].min()
-            self.event_header.max_depth = self.data.data_frame["PRES_01"].max()
+            pres: Series = cast(Series, self.data.data_frame["PRES_01"])
+            min_pres = pres.min()
+            max_pres = pres.max()
+            self.event_header.min_depth = BaseHeader.NULL_VALUE if pd.isna(min_pres) else float(min_pres)
+            self.event_header.max_depth = BaseHeader.NULL_VALUE if pd.isna(max_pres) else float(max_pres)
         if self.event_header.depth_off_bottom is BaseHeader.NULL_VALUE:
             if self.event_header.sounding is not BaseHeader.NULL_VALUE:
                 self.event_header.depth_off_bottom = self.event_header.sounding - self.event_header.max_depth
@@ -490,7 +487,6 @@ class OdfHeader(ValidatedBase, BaseHeader):
             else:
                 ph.minimum_value = min(param_data)
                 ph.maximum_value = max(param_data)
-
 
     def write_odf(self, odf_file_path: Path, version: float = 2.0) -> None:
         """Write the ODF object to a file.
@@ -821,20 +817,15 @@ class OdfHeader(ValidatedBase, BaseHeader):
 
 def main():
 
-    test_creation = False
+    test_creation = True
 
     if test_creation:
-
         odf = OdfHeader()
         odf.reset_log_list()
         print(odf.shared_log_list)
 
-        # Add a new History Header to record the modifications that are made.
-        # odf.add_history()
         user = "Jeff Jackson"
         odf.log_odf_message(f"{user} made the following modifications to this file:", "base")
-
-        odf.populate_object()
 
         # Modify some of the odf metadata
         odf.cruise_header.set_logger_and_config(odf.logger, odf.config)
@@ -964,13 +955,51 @@ def main():
             magnetic_variation=0.0,
             depth=float(check_string("0.00000000D+00")),
             # depth=0.50000000e+02,
-            minimum_value=2.177,
-            maximum_value=176.5,
-            number_valid=1064,
-            number_null=643,
+            minimum_value=1.0,
+            maximum_value=7.0,
+            number_valid=3,
+            number_null=0,
+        )
+        param2 = ParameterHeader(
+            type="DOUB",
+            name="Temperature",
+            units="degrees celsius",
+            code="TEMP_01",
+            wmo_code="TEMP",
+            null_string=f"{BaseHeader.NULL_VALUE}",
+            print_field_width=10,
+            print_decimal_places=4,
+            angle_of_section=0.0,
+            magnetic_variation=0.0,
+            depth=float(check_string("0.00000000D+00")),
+            # depth=0.50000000e+02,
+            minimum_value=2.45,
+            maximum_value=8.2,
+            number_valid=3,
+            number_null=0,
+        )
+        param3 = ParameterHeader(
+            type="DOUB",
+            name="Practical Salinity",
+            units="none",
+            code="PSAL_01",
+            wmo_code="PSAL",
+            null_string=f"{BaseHeader.NULL_VALUE}",
+            print_field_width=10,
+            print_decimal_places=3,
+            angle_of_section=0.0,
+            magnetic_variation=0.0,
+            depth=float(check_string("0.00000000D+00")),
+            # depth=0.50000000e+02,
+            minimum_value=31.5,
+            maximum_value=32.88,
+            number_valid=3,
+            number_null=0,
         )
         param1.set_logger_and_config(odf.logger, odf.config)
         odf.parameter_headers.append(param1)
+        odf.parameter_headers.append(param2)
+        odf.parameter_headers.append(param3)
 
         records = DataRecords()
         records.set_logger_and_config(odf.logger, odf.config)
@@ -1002,60 +1031,14 @@ def main():
 
         print(odf.data.data_frame.head())
 
-        # Remove the CRAT_01 parameter.
-        # from datashop_toolbox.remove_parameter import remove_parameter
-        # odf = remove_parameter(odf, 'CRAT_01')
-        # odf = remove_parameter(odf, 'UNKN_01')
-
-        # for meteo_comment in odf.meteo_header.get_meteo_comments():
-        #     ic(meteo_comment)
-
-        # Retrieve the data from the input ODF structure.
-        # data = odf.data.data_frame
-
-        # Get the number of data rows and columns.
-        # nrows, ncols = data.shape
-
-        # Retrieve the Parameter Headers from the input ODF structure.
-        # parameter_headers = odf.parameter_headers
-        # parameter_codes = odf.get_parameter_codes()
-
-        # sytm_index = [i for i,pcode in enumerate(parameter_codes) if pcode[0:4] == 'SYTM']
-        # if sytm_index != []:
-        #     sytm_index = sytm_index[0]
-
-        # for j, parameter_header in enumerate(parameter_headers):
-
-        #     parameter_code = parameter_header.code.strip("'")
-        #     try:
-        #         _, sensor_number = parameter_code.split("_")
-        #     except ValueError:
-        #         sensor_number = 1
-        #         continue
-        #     sensor_number = float(sensor_number)
-
-        #     if data.loc[:, parameter_code].isnull().all():
-
-        #         # Suggest removing parameter columns that only contain null values.
-        #         print(f'Should the data for {parameter_code} be deleted from '
-        #                 'the ODF structure since it only contains NULL values?')
-
-        # odf.update_odf()
-
         odf.update_odf()
 
         odf.file_specification = odf.generate_file_spec()
 
         print(odf.print_object())
 
-        print(BaseHeader.shared_log_list)
-
-        for log_entry in odf.shared_log_list:
-            print(log_entry)
-
     # Reading an actual ODF file and performing some manipulations on it.
     else:
-
         # Test file(s) to read in.
         # my_file = 'CTD_91001_1_1_DN.ODF'
         # my_file = 'CTD_BCD2024669_001_01_DN.ODF'
@@ -1079,7 +1062,7 @@ def main():
         # my_file = "CTD_AT4802_008_1_DN.ODF"
         # my_path = "C:/DFO-MPO/DEV/GitHub/datashop_toolbox/"
 
-        my_file = 'CTD_HUD2001009_1_1_DN.ODF'
+        my_file = "CTD_HUD2001009_1_1_DN.ODF"
         my_path = "C:/DFO-MPO/DEV/Data/2001/HUD2001009/ODF/"
 
         odf = OdfHeader()

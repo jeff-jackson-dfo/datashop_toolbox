@@ -28,11 +28,11 @@ def general_cal_to_oracle(odfobj: OdfHeader, connection, infile: str):
             general_cal_header = odfobj.general_cal_headers[0]
 
             # Get the information from the current GENERAL_CAL_HEADER.
-            param = general_cal_header.get_parameter_code()
-            caltype = general_cal_header.get_calibration_type()
-            cdt = general_cal_header.get_calibration_date()
-            adt = general_cal_header.get_application_date()
-            coeffs = general_cal_header.get_coefficients()
+            param = general_cal_header.parameter_code
+            caltype = general_cal_header.calibration_type
+            cdt = general_cal_header.calibration_date
+            adt = general_cal_header.application_date
+            coeffs = general_cal_header.coefficients
             caldate = sytm_to_timestamp(cdt, "datetime")
             appdate = sytm_to_timestamp(adt, "datetime")
             gch = []
@@ -74,12 +74,12 @@ def general_cal_to_oracle(odfobj: OdfHeader, connection, infile: str):
             # Loop through the GENERAL_CAL_HEADER.
             for i, general_cal_header in enumerate(odfobj.general_cal_headers):
                 # Get the information from the current GENERAL_CAL_HEADER.
-                param = general_cal_header.get_parameter_code()
-                caltype = general_cal_header.get_calibration_type()
-                cdt = general_cal_header.get_calibration_date()
-                adt = general_cal_header.get_application_date()
-                ncoeffs = general_cal_header.get_number_coefficients()
-                coeffs = general_cal_header.get_coefficients()
+                param = general_cal_header.parameter_code
+                caltype = general_cal_header.calibration_type
+                cdt = general_cal_header.calibration_date
+                adt = general_cal_header.application_date
+                ncoeffs = general_cal_header.number_coefficients
+                coeffs = general_cal_header.coefficients
                 caldate = sytm_to_timestamp(cdt, "datetime")
                 appdate = sytm_to_timestamp(adt, "datetime")
                 gch = []

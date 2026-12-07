@@ -147,9 +147,7 @@ class EventHeader(ValidatedBase, BaseHeader):
                 return float(v)
             except ValueError as err:
                 raise ValueError(f"{info.field_name} string value '{v}' cannot be converted to float") from err
-        raise TypeError(
-            f"{info.field_name} must be a float or string representing a float, got {type(v)}"
-        )
+        raise TypeError(f"{info.field_name} must be a float or string representing a float, got {type(v)}")
 
     def log_event_message(self, field: str, old_value, new_value) -> None:
         """Log a change made to an event header field.
@@ -177,9 +175,7 @@ class EventHeader(ValidatedBase, BaseHeader):
             "STATION_NAME",
             "SET_NUMBER",
         }:
-            message = (
-                f'In Event Header field {field} was changed from "{old_value}" to "{new_value}"'
-            )
+            message = f'In Event Header field {field} was changed from "{old_value}" to "{new_value}"'
         else:
             message = f"In Event Header field {field} was changed from {old_value} to {new_value}"
         # self.logger.info(message)
