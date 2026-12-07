@@ -595,12 +595,6 @@ class TestDataToOracle:
         data_to_oracle(odf, conn, FILE)
         assert conn.of("executemany")[0][2][0][:2] == ("PRES_02", 2.0)
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=TypeError,
-        reason="Known bug: odf_to_oracle runs null2empty() on the data frame, which turns -999 into None, but "
-        "data_to_oracle then calls float(None). Any file with a missing value fails to load.",
-    )
     def test_missing_values_after_null2empty(self, odf, conn):
         odf.data.data_frame.loc[1, "PRES_01"] = -999.0
         odf.data.data_frame = odf.null2empty(odf.data.data_frame)
@@ -726,11 +720,6 @@ class TestRemoveParameter:
         assert odf.get_parameter_codes() == ["SYTM_01", "PRES_01", "TEMP_01"]
         assert list(odf.data.data_frame.columns) == ["SYTM_01", "PRES_01", "TEMP_01"]
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="Probable bug: remove_parameter logs 'Parameter ... was removed.' even when the code does not "
-        "exist, so a spurious entry ends up in the ODF history.",
-    )
     def test_unknown_code_is_not_logged_as_removed(self, odf):
         remove_parameter(odf, "NOPE_01")
         assert BaseHeader.shared_log_list == []
