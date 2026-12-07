@@ -1,4 +1,6 @@
-import json, os
+import json
+import os
+
 
 def load(dirpath):
     out = {}
@@ -9,12 +11,15 @@ def load(dirpath):
                 out[name] = json.load(f)
     return out
 
+
 dt = load("dt")
 oracle = load("oracle")
 gui = load("gui")
 
+
 def escape(s):
     return s.replace("|", "\\|") if s else s
+
 
 def render_module(name, data, heading_level=3):
     lines = []
@@ -66,31 +71,56 @@ def render_module(name, data, heading_level=3):
 
     return "\n".join(lines)
 
+
 # Organize datashop_toolbox into logical groups
 groups = {
     "ODF Header Classes": [
-        "basehdr", "validated_base", "odfhdr", "cruisehdr", "eventhdr",
-        "historyhdr", "qualityhdr", "parameterhdr", "instrumenthdr",
-        "recordhdr", "records", "polynomialhdr", "generalhdr",
-        "compasshdr", "meteohdr",
+        "basehdr",
+        "validated_base",
+        "odfhdr",
+        "cruisehdr",
+        "eventhdr",
+        "historyhdr",
+        "qualityhdr",
+        "parameterhdr",
+        "instrumenthdr",
+        "recordhdr",
+        "records",
+        "polynomialhdr",
+        "generalhdr",
+        "compasshdr",
+        "meteohdr",
     ],
     "Instrument & File-Format Utilities": [
-        "compare_seabird_xmlcons", "concatenate_qat_files", "fix_btl_header",
-        "lookup_parameter", "netcdfhdr", "odf_to_exchange_format",
-        "read_seaodf_ini", "read_seaodf_parameters", "rbr_to_odf",
+        "compare_seabird_xmlcons",
+        "concatenate_qat_files",
+        "fix_btl_header",
+        "lookup_parameter",
+        "netcdfhdr",
+        "odf_to_exchange_format",
+        "read_seaodf_ini",
+        "read_seaodf_parameters",
+        "rbr_to_odf",
         "remove_parameter",
     ],
     "MTR / Thermograph Processing": [
-        "thermograph", "multinet", "process_mtr_files", "ai_thermograph_data",
+        "thermograph",
+        "multinet",
+        "process_mtr_files",
+        "ai_thermograph_data",
     ],
     "Quality Control & Reporting": [
-        "qc_odf_data", "metadata_report",
+        "qc_odf_data",
+        "metadata_report",
     ],
     "GUI Support Widgets": [
-        "log_window", "select_metadata_file_and_data_folder",
+        "log_window",
+        "select_metadata_file_and_data_folder",
     ],
     "Package Setup / Entry Scripts": [
-        "__init__", "create_parameters_database", "demo_validated_base",
+        "__init__",
+        "create_parameters_database",
+        "demo_validated_base",
         "generate_metadata_report",
     ],
 }
@@ -121,12 +151,21 @@ oracle_groups = {
     "Connection Management": ["__init__", "database_connection_pool"],
     "Value Conversion Helpers": ["fix_null", "sytm_to_timestamp"],
     "ODF-to-Oracle Loaders": [
-        "odf_to_oracle", "cruise_event_to_oracle", "event_comments_to_oracle",
-        "instrument_to_oracle", "history_to_oracle", "data_to_oracle",
-        "meteo_to_oracle", "meteo_comments_to_oracle",
-        "quality_to_oracle", "quality_tests_to_oracle", "quality_comments_to_oracle",
-        "compass_cal_to_oracle", "polynomial_cal_to_oracle",
-        "general_cal_to_oracle", "general_cal_equation_to_oracle",
+        "odf_to_oracle",
+        "cruise_event_to_oracle",
+        "event_comments_to_oracle",
+        "instrument_to_oracle",
+        "history_to_oracle",
+        "data_to_oracle",
+        "meteo_to_oracle",
+        "meteo_comments_to_oracle",
+        "quality_to_oracle",
+        "quality_tests_to_oracle",
+        "quality_comments_to_oracle",
+        "compass_cal_to_oracle",
+        "polynomial_cal_to_oracle",
+        "general_cal_to_oracle",
+        "general_cal_equation_to_oracle",
         "general_cal_comments_to_oracle",
     ],
     "Entry Scripts": ["load_files_to_odf_archive_db"],
