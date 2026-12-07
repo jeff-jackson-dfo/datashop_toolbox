@@ -161,9 +161,9 @@ class TestEventHeader:
     def test_set_event_comment_type_checks(self):
         header = EventHeader()
         with pytest.raises(AssertionError):
-            header.set_event_comment(5)
+            header.set_event_comment(5)  # type: ignore[arg-type]
         with pytest.raises(AssertionError):
-            header.set_event_comment("x", "1")
+            header.set_event_comment("x", "1")  # type: ignore[arg-type]
 
     def test_populate_object_accumulates_repeated_comments(self):
         header = EventHeader().populate_object(
@@ -182,12 +182,17 @@ class TestEventHeader:
 
     def test_populate_object_requires_list(self):
         with pytest.raises(AssertionError):
-            EventHeader().populate_object("DATA_TYPE = 'CTD'")
+            EventHeader().populate_object("DATA_TYPE = 'CTD'")  # type: ignore[arg-type]
 
     def test_print_object_formats_numbers(self):
         header = EventHeader(
-            initial_latitude=44.5, initial_longitude=-63.7, min_depth=0.0, max_depth=100.0, sounding=115.0,
-            depth_off_bottom=15.0, sampling_interval=0.125,
+            initial_latitude=44.5,
+            initial_longitude=-63.7,
+            min_depth=0.0,
+            max_depth=100.0,
+            sounding=115.0,
+            depth_off_bottom=15.0,
+            sampling_interval=0.125,
         )
         text = header.print_object()
         assert "  INITIAL_LATITUDE = 44.500000" in text
@@ -279,7 +284,7 @@ class TestHistoryHeader:
 
     def test_populate_object_requires_list(self):
         with pytest.raises(AssertionError):
-            HistoryHeader().populate_object("PROCESS = 'A'")
+            HistoryHeader().populate_object("PROCESS = 'A'")  # type: ignore[arg-type]
 
     def test_print_object_empty_process_placeholder(self):
         assert HistoryHeader().print_object().splitlines()[-1] == "  PROCESS = ''"
@@ -404,7 +409,7 @@ class TestRecordHeader:
 
     def test_assignment_is_validated(self):
         header = RecordHeader()
-        header.num_param = "17"
+        header.num_param = "17"  # type: ignore[arg-type]
         assert header.num_param == 17
 
     def test_populate_object(self):
@@ -416,7 +421,7 @@ class TestRecordHeader:
 
     def test_populate_object_requires_list(self):
         with pytest.raises(AssertionError):
-            RecordHeader().populate_object("NUM_CYCLE = 1")
+            RecordHeader().populate_object("NUM_CYCLE = 1")  # type: ignore[arg-type]
 
     def test_print_object_order(self):
         header = RecordHeader(num_calibration=1, num_history=2, num_swing=3, num_param=4, num_cycle=5)
@@ -435,7 +440,7 @@ class TestRecordHeader:
 
     def test_log_record_message_requires_string_field(self):
         with pytest.raises(AssertionError):
-            RecordHeader().log_record_message(5, 1, 2)
+            RecordHeader().log_record_message(5, 1, 2)  # type: ignore[arg-type]
 
 
 # ---------------------------------------------------------------------------
@@ -516,7 +521,7 @@ class TestGeneralCalHeader:
         with pytest.raises(AssertionError):
             header.set_coefficient(1)  # int, not float
         with pytest.raises(AssertionError):
-            header.set_coefficient(1.0, "1")
+            header.set_coefficient(1.0, "1")  # type: ignore[arg-type]
         with pytest.raises(AssertionError):
             header.set_coefficient(1.0, -1)
 
@@ -557,7 +562,10 @@ class TestGeneralCalHeader:
 
     def test_print_object_lists_comments(self):
         header = GeneralCalHeader(calibration_comments=["a", "b"])
-        assert header.print_object().splitlines()[-2:] == ["  CALIBRATION_COMMENTS = 'a'", "  CALIBRATION_COMMENTS = 'b'"]
+        assert header.print_object().splitlines()[-2:] == [
+            "  CALIBRATION_COMMENTS = 'a'",
+            "  CALIBRATION_COMMENTS = 'b'",
+        ]
 
     def test_log_general_message(self):
         GeneralCalHeader().log_general_message("parameter_code", "a", "b")
