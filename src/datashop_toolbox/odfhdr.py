@@ -269,7 +269,7 @@ class OdfHeader(ValidatedBase, BaseHeader):
             odf_output = "ODF_HEADER\n"
             odf_output += f"  FILE_SPECIFICATION = '{self.file_specification}'\n"
             odf_output += f"  ODF_SPECIFICATION_VERSION = {self.odf_specification_version}\n"
-            odf_output += self.cruise_header.print_object() + "\n"
+            odf_output += self.cruise_header.print_object(file_version) + "\n"
             odf_output += self.event_header.print_object() + "\n"
 
             for _name, header in optional_headers:

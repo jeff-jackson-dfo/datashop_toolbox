@@ -547,11 +547,6 @@ class TestGeneralCalHeader:
         assert header.calibration_equation == "y = a + b x"
         assert header.calibration_comments == ["note"]
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="Known bug: GeneralCalHeader does not strip the quotes around SYTM dates, so the standard ODF "
-        "form CALIBRATION_DATE = '01-JAN-2020 00:00:00.00' raises a ValidationError (other headers accept it).",
-    )
     def test_populate_object_accepts_quoted_dates(self):
         header = GeneralCalHeader().populate_object(["CALIBRATION_DATE = '01-JAN-2020 00:00:00.00'"])
         assert header.calibration_date == "01-JAN-2020 00:00:00.00"
