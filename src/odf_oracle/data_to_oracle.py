@@ -1,3 +1,5 @@
+import logging
+
 from datashop_toolbox.odfhdr import OdfHeader
 from datashop_toolbox.remove_parameter import remove_parameter
 from odf_oracle.sytm_to_timestamp import sytm_to_timestamp
@@ -92,9 +94,7 @@ def data_to_oracle(odfobj: OdfHeader, connection, infile: str):
                     # them with single quotes; therefore the single quotes
                     # must be removed prior to converting the date/time to a
                     # Python timestamp.
-                    sample_time = sytm_to_timestamp(
-                        data.loc[r].iloc[sytm_index].strip("'"), "datetime"
-                    )
+                    sample_time = sytm_to_timestamp(data.loc[r].iloc[sytm_index].strip("'"), "datetime")
                 else:
                     sample_time = None
 
@@ -102,11 +102,7 @@ def data_to_oracle(odfobj: OdfHeader, connection, infile: str):
                 # parameter. If there is one then load it into Oracle;
                 # otherwise assign a quality flag as 0.
                 if f"Q{parameter_code}" in parameter_codes:
-                    qf_index = [
-                        i
-                        for i, pcode in enumerate(parameter_codes)
-                        if pcode == f"Q{parameter_code}"
-                    ]
+                    qf_index = [i for i, pcode in enumerate(parameter_codes) if pcode == f"Q{parameter_code}"]
                     qf_index = qf_index[0]
                     qf = int(data.loc[r].iloc[qf_index])
                 else:
@@ -122,12 +118,17 @@ def data_to_oracle(odfobj: OdfHeader, connection, infile: str):
                 # If the column after the current column is a QQQQ field then asytm_indexign
                 # load the value from the QQQQ column as the current data value's
                 # quality flag.
+                try:
+                    value = float(data.loc[r].iloc[j]) if data.loc[r].iloc[j] is not None else None
+                except (TypeError, ValueError):
+                    logging.warning("Invalid value %r, storing NULL", data.loc[r].iloc[j])
+                    value = None
                 dobj.append(
                     (
                         parameter_code,
                         sensor_number,
                         r + 1,
-                        float(data.loc[r].iloc[j]),
+                        value,
                         qf,
                         sample_time,
                         inst_id,

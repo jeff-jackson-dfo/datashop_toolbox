@@ -308,12 +308,6 @@ class TestKnownDefects:
     def test_v3_output_includes_area_of_operation(self, sample_odf):
         assert "  AREA_OF_OPERATION = ''" in sample_odf.print_object(file_version=3.0).splitlines()
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=ValidationError,
-        reason="Known bug: GeneralCalHeader rejects the quoted dates used in real ODF GENERAL_CAL_HEADER blocks, "
-        "so read_odf fails on any file containing one.",
-    )
     def test_read_odf_with_general_cal_header(self, tmp_path, sample_odf_text):
         text = sample_odf_text.replace(
             "INSTRUMENT_HEADER,",

@@ -2,7 +2,7 @@ import io
 from typing import Self
 
 import pandas as pd
-from pydantic import Field, field_validator
+from pydantic import ConfigDict, Field, field_validator
 
 from datashop_toolbox.basehdr import BaseHeader
 from datashop_toolbox.validated_base import (
@@ -33,8 +33,13 @@ class DataRecords(ValidatedBase, BaseHeader):
     parameter_list: list[str] = Field(default_factory=list)
     print_formats: dict[str, str] = Field(default_factory=dict)
 
-    class Config:
-        arbitrary_types_allowed = True  # allow pandas DataFrame
+    model_config = ConfigDict(
+        # from_attributes=True,
+        # str_strip_whitespace=True,
+        # populate_by_name=True,
+        # extra="forbid",
+        arbitrary_types_allowed=True  # allow pandas DataFrame
+    )
 
     def __init__(self, config=None, **data):
         """Initialize the data records container.
@@ -132,9 +137,7 @@ class DataRecords(ValidatedBase, BaseHeader):
             old_value: Value of the field before the change.
             new_value: Value of the field after the change.
         """
-        message = (
-            f"In DataRecords field {field.upper()} was changed from '{old_value}' to '{new_value}'"
-        )
+        message = f"In DataRecords field {field.upper()} was changed from '{old_value}' to '{new_value}'"
         # self.logger.info(message)
         self.shared_log_list.append(message)
 

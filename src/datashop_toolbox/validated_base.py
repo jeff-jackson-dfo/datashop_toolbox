@@ -100,8 +100,7 @@ class ValidatedBase(BaseModel):
                 return dt.strftime(BaseHeader.SYTM_FORMAT)[:-4].upper()
             except ValueError as err:
                 raise ValueError(
-                    f"Invalid date format for {info.field_name}: {v}. "
-                    f"Expected {BaseHeader.SYTM_FORMAT}"
+                    f"Invalid date format for {info.field_name}: {v}. Expected {BaseHeader.SYTM_FORMAT}"
                 ) from err
         return v
 
@@ -231,7 +230,7 @@ def coerce_datetime(date_str: str, output_fmt: str = "%d-%b-%Y %H:%M:%S.%f") -> 
     """Reformat a date/time string to a target format, best-effort.
 
     Args:
-        date_str: Date/time string to parse, with day-first parsing.
+        date_str: Date/time string to parse, with no day-first parsing.
         output_fmt: ``strftime``-style format to render the parsed
             date/time into. Defaults to the ODF SYTM format.
 
@@ -241,7 +240,7 @@ def coerce_datetime(date_str: str, output_fmt: str = "%d-%b-%Y %H:%M:%S.%f") -> 
         ``date_str`` unchanged.
     """
     try:
-        dt = pd.to_datetime(date_str, errors="raise", dayfirst=True)
+        dt = pd.to_datetime(date_str, errors="raise", dayfirst=False)
         return dt.strftime(output_fmt).upper()
     except (ValueError, TypeError):
         return date_str

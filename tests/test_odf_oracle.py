@@ -5,6 +5,7 @@ given. The tests therefore check *what would be sent to Oracle* (tables, bind va
 that Oracle accepts it.
 """
 
+import importlib
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -13,8 +14,6 @@ import pandas as pd
 import pytest
 
 import odf_oracle
-import importlib
-
 from datashop_toolbox.basehdr import BaseHeader
 from datashop_toolbox.compasshdr import CompassCalHeader
 from datashop_toolbox.generalhdr import GeneralCalHeader
@@ -458,13 +457,6 @@ class TestGeneralCalToOracle:
         general_cal_to_oracle(odf, conn, FILE)
         assert conn.calls == []
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AttributeError,
-        reason="Known bug: general_cal_to_oracle still calls get_parameter_code()/get_calibration_type()/... "
-        "which no longer exist on the Pydantic GeneralCalHeader (the fields are plain attributes now), so any "
-        "ODF file with a GENERAL_CAL_HEADER fails to load.",
-    )
     def test_loads_a_general_cal_header(self, odf, conn):
         odf.general_cal_headers.append(
             GeneralCalHeader(
@@ -662,9 +654,7 @@ class TestOdfToOracle:
                     odf_to_oracle_module, name, lambda odf, c, fname, n=name: events.append((n, fname)) or "SPEC"
                 )
             else:
-                monkeypatch.setattr(
-                    odf_to_oracle_module, name, lambda odf, c, spec, n=name: events.append((n, spec))
-                )
+                monkeypatch.setattr(odf_to_oracle_module, name, lambda odf, c, spec, n=name: events.append((n, spec)))
         monkeypatch.chdir(tmp_path)  # odf_to_oracle changes directory; this restores it afterwards
         folder = tmp_path / "to_load"
         folder.mkdir()
@@ -744,4 +734,3 @@ class TestRemoveParameter:
     def test_unknown_code_is_not_logged_as_removed(self, odf):
         remove_parameter(odf, "NOPE_01")
         assert BaseHeader.shared_log_list == []
-
