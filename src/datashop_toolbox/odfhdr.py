@@ -822,7 +822,6 @@ def main():
     if test_creation:
         odf = OdfHeader()
         odf.reset_log_list()
-        print(odf.shared_log_list)
 
         user = "Jeff Jackson"
         odf.log_odf_message(f"{user} made the following modifications to this file:", "base")
