@@ -241,7 +241,7 @@ class OdfHeader(ValidatedBase, BaseHeader):
             self.odf_specification_version = 2.0
             odf_output = "ODF_HEADER,\n"
             odf_output += f"  FILE_SPECIFICATION = '{self.file_specification}',\n"
-            odf_output += add_commas(self.cruise_header.print_object())
+            odf_output += add_commas(self.cruise_header.print_object(file_version))
             odf_output += add_commas(self.event_header.print_object())
             odf_output += add_commas(self.instrument_header.print_object())
 
@@ -542,6 +542,8 @@ class OdfHeader(ValidatedBase, BaseHeader):
                 ignored.
         """
         if history_comment is not None:
+            if len(self.history_headers) == 0:
+                self.add_history()  # creates a HistoryHeader stamped with the current time
             if len(self.history_headers) > 0:
                 self.history_headers[-1].add_process(history_comment)
             else:
