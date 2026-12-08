@@ -1,10 +1,6 @@
 import logging
 
-from rich.logging import RichHandler
-
 from datashop_toolbox.odfhdr import OdfHeader
-
-logging.basicConfig(level="INFO", format="%(message)s", handlers=[RichHandler()])
 
 
 def rename_parameter(odfobj: OdfHeader, code: str, new_code: str) -> OdfHeader:
@@ -19,6 +15,18 @@ def rename_parameter(odfobj: OdfHeader, code: str, new_code: str) -> OdfHeader:
     Returns:
         The same :class:`OdfHeader` object with modified parameter header in place.
     """
+
+    from rich.console import Console
+    from rich.logging import RichHandler
+
+    console = Console(force_terminal=True)
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(message)s",
+        handlers=[RichHandler(console=console, markup=True)],
+        force=True,
+    )
 
     # Get the current list of parameter codes.
     parameter_list = odfobj.data.parameter_list
@@ -42,9 +50,7 @@ def rename_parameter(odfobj: OdfHeader, code: str, new_code: str) -> OdfHeader:
     odfobj.data.parameter_list = parameter_list
     odfobj.log_odf_message(f'Renamed parameter "{code}" as "{new_code}".', "base")
 
-    logging.info("=" * 80)
-    logging.info(f'Renamed parameter "{code}" as "{new_code}".')
-    logging.info("=" * 80)
+    logging.info(f'Renamed parameter [red]"{code}"[/] as [green]"{new_code}"[/].')
 
     return odfobj
 
@@ -58,7 +64,9 @@ def main():
     sample_odf = Path.cwd() / "tests/data/sample_odf_bad_parameter_name.txt"
 
     odf = OdfHeader()
+
     odf.read_odf(sample_odf)
+
     for p in odf.parameter_headers:
         print(p.print_object())
 
