@@ -114,10 +114,10 @@ RECORD_HEADER,
 
 @pytest.fixture(autouse=True)
 def clean_shared_log():
-    """Isolate tests from each other: BaseHeader.shared_log_list is class-level state."""
-    BaseHeader.reset_log_list()
+    """Isolate tests from each other: BaseHeader.shared_history_messages is class-level state."""
+    BaseHeader.reset_history_messages()
     yield
-    BaseHeader.reset_log_list()
+    BaseHeader.reset_history_messages()
 
 
 @pytest.fixture

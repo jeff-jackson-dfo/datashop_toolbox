@@ -18,10 +18,10 @@ It follows the creation branch of `main()` in `odfhdr.py` (the branch that runs 
 from datashop_toolbox.odfhdr import OdfHeader
 
 odf = OdfHeader()
-odf.reset_log_list()
+odf.reset_history_messages()
 ```
 
-`OdfHeader()` creates the object with empty Cruise, Event, Instrument, and Record headers. `meteo_header` and `quality_header` start as `None`. `reset_log_list()` clears the log shared by all headers so that only messages from this session are kept.
+`OdfHeader()` creates the object with empty Cruise, Event, Instrument, and Record headers. `meteo_header` and `quality_header` start as `None`. `reset_history_messages()` clears the log shared by all headers so that only messages from this session are kept.
 
 ### 2. Log who is making the file
 
@@ -33,10 +33,7 @@ Passing `"base"` writes the message to the shared log, which `print_object()` la
 
 ### 3. Fill in the Cruise header
 
-Attach the shared logger and config to the header first, then set its fields.
-
 ```python
-odf.cruise_header.set_logger_and_config(odf.logger, odf.config)
 odf.cruise_header.cruise_number = "HUD2022001"
 odf.cruise_header.organization = "DFO BIO"
 odf.cruise_header.chief_scientist = "GLEN HARRISON"
@@ -58,7 +55,6 @@ odf.cruise_header.organization = "DFO BIO"
 ### 4. Fill in the Event header
 
 ```python
-odf.event_header.set_logger_and_config(odf.logger, odf.config)
 odf.event_header.data_type = "CTD"
 odf.event_header.event_number = "001"
 odf.event_header.event_qualifier1 = "1"
@@ -71,19 +67,17 @@ odf.event_header.station_name = "AR7W_15"
 ### 5. Fill in the Instrument header
 
 ```python
-odf.instrument_header.set_logger_and_config(odf.logger, odf.config)
 odf.instrument_header.description = "RBR Concerto CTD"
 ```
 
 ### 6. (Optional) Add a Meteo header
 
-The Meteo header is optional. Create it and attach the logger and config before setting values.
+The Meteo header is optional. Create it before setting values.
 
 ```python
 from datashop_toolbox.meteohdr import MeteoHeader
 
 odf.meteo_header = MeteoHeader()
-odf.meteo_header.set_logger_and_config(odf.logger, odf.config)
 odf.meteo_header.air_temperature = 10.0
 odf.meteo_header.atmospheric_pressure = 1063.1
 odf.meteo_header.wind_speed = MeteoHeader.wind_speed_knots_to_ms(50.0)
@@ -102,7 +96,6 @@ The static helpers convert knots to m/s, wave height in metres to a WMO sea-stat
 from datashop_toolbox.qualityhdr import QualityHeader
 
 odf.quality_header = QualityHeader()
-odf.quality_header.set_logger_and_config(odf.logger, odf.config)
 odf.quality_header.quality_date = "01-JUL-2017 10:45:19.00"
 odf.quality_header.set_quality_test("Test 1")
 odf.quality_header.quality_comments = ["Comment 1"]
@@ -110,7 +103,7 @@ odf.quality_header.quality_comments = ["Comment 1"]
 
 ### 7. (Optional) Add calibration and history headers
 
-Each of these is a list on the ODF object. Build the header, attach the logger and config, and append it.
+Each of these is a list on the ODF object. Build the header and append it.
 
 **Polynomial calibration**
 
@@ -118,7 +111,6 @@ Each of these is a list on the ODF object. Build the header, attach the logger a
 from datashop_toolbox.polynomialhdr import PolynomialCalHeader
 
 poly = PolynomialCalHeader()
-poly.set_logger_and_config(odf.logger, odf.config)
 poly.parameter_code = "PRES_01"
 poly.calibration_date = "11-JUN-1995 05:35:46.82"
 poly.application_date = "11-JUN-1995 05:35:46.82"
@@ -158,7 +150,6 @@ param = ParameterHeader(
     number_valid=3,
     number_null=0,
 )
-param.set_logger_and_config(odf.logger, odf.config)
 odf.parameter_headers.append(param)
 ```
 
@@ -173,7 +164,6 @@ import pandas as pd
 from datashop_toolbox.records import DataRecords
 
 records = DataRecords()
-records.set_logger_and_config(odf.logger, odf.config)
 records.data_frame = pd.DataFrame(
     {
         "PRES_01": [1.0, 4.0, 7.0],
@@ -220,7 +210,7 @@ print(odf.print_object())
 To review what was logged during the session:
 
 ```python
-for entry in odf.shared_log_list:
+for entry in odf.shared_history_messages:
     print(entry)
 ```
 
@@ -239,10 +229,9 @@ from datashop_toolbox.parameterhdr import ParameterHeader
 from datashop_toolbox.records import DataRecords
 
 odf = OdfHeader()
-odf.reset_log_list()
+odf.reset_history_messages()
 odf.log_odf_message("Jane Doe made the following modifications to this file:", "base")
 
-odf.cruise_header.set_logger_and_config(odf.logger, odf.config)
 odf.cruise_header.cruise_number = "HUD2022001"
 odf.cruise_header.organization = "DFO BIO"
 odf.cruise_header.chief_scientist = "GLEN HARRISON"
@@ -250,14 +239,12 @@ odf.cruise_header.start_date = "01-APR-2022 00:00:00.00"
 odf.cruise_header.end_date = "31-OCT-2022 00:00:00.00"
 odf.cruise_header.platform = "LATALANTE"
 
-odf.event_header.set_logger_and_config(odf.logger, odf.config)
 odf.event_header.data_type = "CTD"
 odf.event_header.event_number = "001"
 odf.event_header.event_qualifier1 = "1"
 odf.event_header.event_qualifier2 = "DN"
 odf.event_header.station_name = "AR7W_15"
 
-odf.instrument_header.set_logger_and_config(odf.logger, odf.config)
 odf.instrument_header.description = "RBR Concerto CTD"
 
 param = ParameterHeader(
@@ -266,11 +253,9 @@ param = ParameterHeader(
     angle_of_section=0.0, magnetic_variation=0.0, depth=0.0,
     minimum_value=1.0, maximum_value=7.0, number_valid=3, number_null=0,
 )
-param.set_logger_and_config(odf.logger, odf.config)
 odf.parameter_headers.append(param)
 
 records = DataRecords()
-records.set_logger_and_config(odf.logger, odf.config)
 records.data_frame = pd.DataFrame({"PRES_01": [1.0, 4.0, 7.0]})
 records.parameter_list = ["PRES_01"]
 records.print_formats = {"PRES_01": "10.1"}

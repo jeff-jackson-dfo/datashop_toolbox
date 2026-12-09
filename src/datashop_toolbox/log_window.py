@@ -62,25 +62,27 @@ class LogWindow(QWidget):
         self.log_box.setReadOnly(True)
         self.log_box.setAcceptRichText(False)
 
+        self.export_button = QPushButton("Export Log")
+        self.export_button.clicked.connect(self.export_log)
+
         exit_btn = QPushButton("Exit Program")
         exit_btn.setStyleSheet("background-color: #d9534f; color: white; font-weight: bold;")
         exit_btn.clicked.connect(self._exit_app)
 
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
+        btn_layout.addWidget(self.export_button)
         btn_layout.addWidget(exit_btn)
 
         layout = QVBoxLayout()
         layout.addWidget(self.log_box)
         layout.addLayout(btn_layout)
+
         self.setLayout(layout)
 
         self.emitter = LogEmitter()
         self.emitter.text_written.connect(self._append_text)
 
-        self.export_button = QPushButton("Export Log")
-        self.export_button.clicked.connect(self.export_log)
-        self.layout().addWidget(self.export_button)
         self._bring_to_front_and_maximize()
 
     def _append_text(self, text: str):
@@ -131,20 +133,17 @@ class LogWindow(QWidget):
 
         sys.stdout = _Stream(self.emitter)
         sys.stderr = _Stream(self.emitter)
-        self.write(
-            "************* ❌ The log window should not be closed during processing ❌ ***************"
-        )
+        self.write("************* ❌ The log window should not be closed during processing ❌ ***************")
 
     def export_log(self):
         """Export the current log content to a text file."""
-        filename, _ = QFileDialog.getSaveFileName(
-            self, "Save Log", "", "Text Files (*.txt);;All Files (*)"
-        )
-        if filename:
+        file_path, _ = QFileDialog.getSaveFileName(self, "Save Log", "", "Text Files (*.txt);;All Files (*)")
+        out_file_path = Path(file_path)
+        if file_path:
             try:
-                with Path.open(filename, "w", encoding="utf-8") as f:
+                with out_file_path.open("w+", encoding="utf-8") as f:
                     f.write(self.log_box.toPlainText())
-                self._append_text(f"\n✅ Log exported to: {filename}")
+                self._append_text(f"\n✅ Log exported to: {out_file_path}")
             except Exception as e:
                 self._append_text(f"\n❌ Failed to export log: {e}")
 
@@ -153,22 +152,23 @@ class LogWindow(QWidget):
         self.exit_requested.emit()
 
     def _bring_to_front_and_maximize(self):
-            """
-            Brings the window to the front and maximizes it.
-            """
-            # Show the window if hidden
-            if not self.isVisible():
-                self.show()
+        """
+        Brings the window to the front and maximizes it.
+        """
+        # Show the window if hidden
+        if not self.isVisible():
+            self.show()
 
-            # Maximize the window
-            self.showMaximized()
+        # Maximize the window
+        self.showMaximized()
 
-            # Bring to front and focus
-            self.raise_()
-            self.activateWindow()
+        # Bring to front and focus
+        self.raise_()
+        self.activateWindow()
 
-            # On some OSes, you may need to force focus
-            self.setWindowState(self.windowState() & ~Qt.WindowMinimized | Qt.WindowActive)
+        # On some OSes, you may need to force focus
+        self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized | Qt.WindowState.WindowActive)
+
 
 class Worker(QThread):
     """Background thread that runs a callable and reports its outcome.
@@ -409,7 +409,6 @@ class LogWindowProcessCTD(QWidget):
         layout.addWidget(self.btn_start)
         layout.addWidget(self.btn_exit)
         self.qtext_handler = QTextEditLogger(self.log_view)
-
 
 
 if __name__ == "__main__":

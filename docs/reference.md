@@ -43,29 +43,15 @@ docstrings are regenerated automatically and are not hand-maintained.
 
 #### `basehdr.py`
 
-**class `LogLevel(enum.StrEnum)`**
-
-Enumeration of the logging levels supported by :class:`LoggerConfig`.
-
-**class `LoggerConfig(BaseModel)`**
-
-Configuration model for logging settings.
-
-| Method | Description |
-|---|---|
-| `configure_logger() -> logging.Logger` | Configure and return a root logger instance. |
-
 **class `BaseHeader`**
 
-Base class providing shared logging + constants for ODF headers.
+Base class providing shared history tracking and logging support.
 
 | Method | Description |
 |---|---|
-| `__init__(config: LoggerConfig \| None = None)` | Initialize the header with a logger configuration. |
-| `log(message: str, level: LogLevel = LogLevel.INFO) -> None` | Log a message with the specified level. |
-| `log_message(message: str) -> None` | Log a message and store it in the shared log list. |
-| `reset_logging() -> None` | Reconfigure logger using the stored config. |
-| *(classmethod)* `reset_log_list(cls) -> None` | Clear the shared log list. |
+| `log(message: str) -> None` | Write a message to the configured logger. |
+| `record_change(message: str) -> None` | Record a modification for later HISTORY_HEADER output. |
+| *(classmethod)* `reset_history_messages(cls) -> None` | Clear all pending history messages. |
 | *(static)* `matches_sytm_format(date_str: str) -> bool` | Check whether a string matches the standard ODF SYTM format. |
 
 #### `validated_base.py`
@@ -107,8 +93,8 @@ Store metadata, headers, and data associated with an ODF file.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the ODF header and its child header objects. |
-| `log_odf_message(message: str, type: str = 'self')` | Log a message for the ODF header. |
+| `__init__(**data)` | Initialize the ODF header. |
+| `log_odf_message(message: str, type: str = 'self') -> None` | Record an ODF-level modification message. |
 | *(field_validator('file_specification'))* `validate_file_specification(cls, v: str) -> str` | Validate that the file specification is not empty. |
 | *(field_validator('compass_cal_headers', 'history_headers', 'parameter_headers'))* `ensure_list_items_are_models(cls, v, field)` | Validate that list items provide an ODF serialization method. |
 | *(field_validator('quality_header', 'meteo_header'))* `check_optional_headers(cls, v, field)` | Validate an optional header object. |
@@ -121,7 +107,7 @@ Store metadata, headers, and data associated with an ODF file.
 | *(static)* `generate_creation_date() -> str` | Generate the current timestamp in ODF history-header format. |
 | `add_history() -> None` | Append a new processing history header. |
 | `add_to_history(history_comment) -> None` | Add a processing comment to the most recent history entry. |
-| `add_log_to_history() -> None` | Add pending shared log messages to processing history. |
+| `add_log_to_history() -> None` | Add pending history messages to processing history. |
 | `add_to_log(message: str) -> None` | Append a message to the shared ODF log. |
 | `get_parameter_codes() -> list` | Return the codes of all parameter headers. |
 | `get_parameter_names() -> list` | Return the names of all parameter headers. |
@@ -139,11 +125,9 @@ A class to represent a Cruise Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the cruise header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('start_date', 'end_date', mode='before'))* `handle_empty_dates(cls, v)` | Replace an empty date string with the ODF SYTM null value. |
 | *(field_validator('*', mode='before'))* `strip_strings(cls, v, info)` | Strip surrounding quotes and whitespace from string fields. |
-| `log_cruise_message(field: str, old_value, new_value) -> None` | Log a change made to a cruise header field. |
+| `log_cruise_message(field: str, old_value, new_value) -> None` | Record a cruise-header modification. |
 | `populate_object(cruise_fields: list[str])` | Populate fields from parsed ODF cruise header lines. |
 | `print_object(file_version: float = 2.0) -> str` | Serialize the cruise header to ODF-formatted text. |
 
@@ -155,11 +139,9 @@ A class to represent an Event Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the event header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('*', mode='before'))* `strip_strings(cls, v)` | Strip surrounding quotes, asterisks, and whitespace from strings. |
 | *(field_validator('initial_latitude', 'initial_longitude', 'end_latitude', 'end_longitude', 'min_depth', 'max_depth', 'sampling_interval', 'sounding', 'depth_off_bottom', mode='before'))* `validate_floats(cls, v, info: ValidationInfo)` | Coerce a numeric field to a native Python float. |
-| `log_event_message(field: str, old_value, new_value) -> None` | Log a change made to an event header field. |
+| `log_event_message(field: str, old_value, new_value) -> None` | Record a event-header modification. |
 | `set_event_comment(event_comment: str, comment_number: int = 0) -> None` | Add or replace an entry in ``event_comments``. |
 | `populate_object(event_fields: list)` | Populate fields from parsed ODF event header lines. |
 | `print_object() -> str` | Serialize the event header to ODF-formatted text. |
@@ -172,11 +154,9 @@ A class to represent a History Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the history header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('creation_date', mode='before'))* `validate_creation_date(cls, v)` | Normalize the creation date to a stripped, upper-case string. |
 | *(field_validator('processes', mode='before'))* `validate_processes(cls, v)` | Normalize the ``processes`` field to a list of stripped strings. |
-| `log_history_message(field: str, old_value: str, new_value: str) -> None` | Log a change made to a history header field. |
+| `log_history_message(field: str, old_value: str, new_value: str) -> None` | Record a history-header modification. |
 | `set_process(process: str, process_number: int = 0) -> None` | Add or replace an entry in ``processes``. |
 | `add_process(process: str) -> None` | Append a processing step to ``processes``. |
 | `find_process(search_string: str) -> list[int]` | Find the indices of processes containing a search string. |
@@ -191,11 +171,9 @@ A class to represent a Quality Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the quality header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('quality_date', mode='before'))* `validate_quality_date(cls, v)` | Normalize and validate the quality date. |
 | *(field_validator('quality_tests', 'quality_comments', mode='before'))* `validate_lists(cls, v)` | Normalize ``quality_tests``/``quality_comments`` to a list of strings. |
-| `log_quality_message(field: str, old_value: str, new_value: str) -> None` | Log a change made to a quality header field. |
+| `log_quality_message(field: str, old_value: str, new_value: str) -> None` | Record a quality-header modification. |
 | `set_quality_test(quality_test: str, test_number: int = 0) -> None` | Add or replace an entry in ``quality_tests``. |
 | `add_quality_test(quality_test: str) -> None` | Append a quality-control test description to ``quality_tests``. |
 | `set_quality_comment(quality_comment: str, comment_number: int = 0) -> None` | Add or replace an entry in ``quality_comments``. |
@@ -213,10 +191,8 @@ A class to represent a Parameter Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the parameter header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('*', mode='before'))* `strip_strings(cls, v)` | Strip surrounding quotes and whitespace from string fields. |
-| `log_parameter_message(field: str, old_value: str, new_value: str) -> None` | Log a change made to a parameter header field. |
+| `log_parameter_message(field: str, old_value: str, new_value: str) -> None` | Record a parameter-header modification. |
 | *(static)* `is_float_and_int(value) -> bool` | Check whether a value represents a whole-number float. |
 | `populate_object(parameter_fields: list) -> 'ParameterHeader'` | Populate fields from parsed ODF parameter header lines. |
 | `print_object(file_version: float = 2.0) -> str` | Serialize the parameter header to ODF-formatted text. |
@@ -229,10 +205,8 @@ A class to represent an Instrument Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the instrument header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('*', mode='before'))* `strip_strings(cls, v)` | Strip surrounding quotes and whitespace from string fields. |
-| `log_instrument_message(field: str, old_value: str, new_value: str) -> None` | Log a change made to an instrument header field. |
+| `log_instrument_message(field: str, old_value: str, new_value: str) -> None` | Record a instrument-header modification. |
 | `populate_object(instrument_fields: list)` | Populate fields from parsed ODF instrument header lines. |
 | `print_object() -> str` | Serialize the instrument header to ODF-formatted text. |
 
@@ -244,10 +218,8 @@ A class to represent a Record Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the record header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('num_calibration', 'num_swing', 'num_history', 'num_cycle', 'num_param', mode='before'))* `validate_ints(cls, v)` | Coerce a count field to a native Python int. |
-| `log_record_message(field: str, old_value: Any, new_value: Any) -> None` | Log a change made to a record header field. |
+| `log_record_message(field: str, old_value: Any, new_value: Any) -> None` | Record a record-header modification. |
 | `populate_object(record_fields: list) -> 'RecordHeader'` | Populate fields from parsed ODF record header lines. |
 | `print_object() -> str` | Serialize the record header to ODF-formatted text. |
 
@@ -277,13 +249,11 @@ A class to represent a Polynomial Calibration Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the polynomial calibration header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('parameter_code', mode='before'))* `strip_param_code(cls, v)` | Strip surrounding quotes and whitespace from the parameter code. |
 | *(field_validator('calibration_date', 'application_date', mode='before'))* `validate_dates(cls, v)` | Validate and normalize a calibration or application date. |
 | *(field_validator('number_coefficients', mode='before'))* `validate_num_coeffs(cls, v)` | Coerce ``number_coefficients`` to a native Python int. |
 | *(field_validator('coefficients', mode='before'))* `validate_coefficients(cls, v)` | Normalize ``coefficients`` to a list of floats. |
-| `log_poly_message(field: str, old_value, new_value) -> None` | Log a change made to a polynomial calibration header field. |
+| `log_poly_message(field: str, old_value, new_value) -> None` | Record a polynomial-cal-header modification. |
 | `set_coefficient(coefficient: float, coefficient_number: int = 0) -> None` | Add or replace a coefficient and update ``number_coefficients``. |
 | `populate_object(polynomial_cal_fields: list) -> 'PolynomialCalHeader'` | Populate fields from parsed ODF polynomial calibration header lines. |
 | `print_object() -> str` | Serialize the polynomial calibration header to ODF-formatted text. |
@@ -296,8 +266,6 @@ A class to represent a General Cal Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the general calibration header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('parameter_code', mode='before'))* `strip_param_code(cls, v)` | Normalize the parameter code to a stripped, upper-case string. |
 | *(field_validator('calibration_type', mode='before'))* `strip_cal_type(cls, v)` | Strip surrounding quotes and whitespace from the calibration type. |
 | *(field_validator('calibration_date', 'application_date', mode='before'))* `validate_dates(cls, v)` | Validate and normalize a calibration or application date. |
@@ -305,7 +273,7 @@ A class to represent a General Cal Header in an ODF object.
 | *(field_validator('coefficients', mode='before'))* `validate_coefficients(cls, v)` | Normalize ``coefficients`` to a list of floats. |
 | *(field_validator('calibration_equation', mode='before'))* `strip_cal_eqn(cls, v)` | Strip surrounding quotes and whitespace from the calibration equation. |
 | *(field_validator('calibration_comments', mode='before'))* `validate_comments(cls, v)` | Normalize ``calibration_comments`` to a list of stripped strings. |
-| `log_general_message(field: str, old_value, new_value) -> None` | Log a change made to a general calibration header field. |
+| `log_general_message(field: str, old_value, new_value) -> None` | Record a general-cal-header modification. |
 | `set_coefficient(general_coefficient: float, general_coefficient_number: int = 0) -> None` | Add or replace a coefficient and update ``number_coefficients``. |
 | `set_calibration_comment(calibration_comment: str, comment_number: int = 0) -> None` | Add or replace an entry in ``calibration_comments``. |
 | `add_calibration_comment(calibration_comment: str) -> None` | Append a comment to ``calibration_comments``. |
@@ -339,10 +307,8 @@ A class to represent a Meteo Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the meteo header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('meteo_comments', mode='before'))* `validate_comments(cls, v)` | Normalize ``meteo_comments`` to a list of stripped strings. |
-| `log_meteo_message(field: str, old_value, new_value) -> None` | Log a change made to a meteo header field. |
+| `log_meteo_message(field: str, old_value, new_value) -> None` | Record a meteo-header modification. |
 | `set_meteo_comment(meteo_comment: str, comment_number: int = 0) -> None` | Add or replace an entry in ``meteo_comments``. |
 | `add_meteo_comment(meteo_comment: str) -> None` | Append a comment to ``meteo_comments``. |
 | `populate_object(meteo_fields: list) -> 'MeteoHeader'` | Populate fields from parsed ODF meteo header lines. |
@@ -394,8 +360,7 @@ NetCdfHeader Class: subclass of OdfHeader.
 | Method | Description |
 |---|---|
 | `__init__()` | Method that initializes an NetCdf class object. |
-| `generate_creation_date() -> str` | Generate a creation date in SYTM format. |
-| `populate_parameter_headers(df: pd.DataFrame, seabird_names: list, long_names: list, units: list) -> NoReturn` | Populate the parameter headers and the data object. |
+| `populate_parameter_headers(df: pd.DataFrame, seabird_names: list, long_names: list, units: list) -> None` | Populate the parameter headers and the data object. |
 | `main()` |  |
 
 #### `odf_to_exchange_format.py`
@@ -542,12 +507,12 @@ Freehand lasso selector.
 
 | Method | Description |
 |---|---|
-| `__init__(plot_item: pg.PlotItem, xs: np.ndarray, ys: np.ndarray)` | Initialize the lasso selector. |
+| `__init__(plot_item: 'PgPlotItem', xs: np.ndarray, ys: np.ndarray)` | Initialize the lasso selector. |
 | `set_point_sets(point_sets)` | Replace the data the lasso hit-tests against. |
 | `pause()` | Disable the lasso and discard any in-progress selection. |
 | `resume()` | Re-enable the lasso for left-button drawing. |
 | `boundingRect()` | Return the current view's bounding rectangle. |
-| `paint(p, *args)` | Paint the in-progress lasso outline. |
+| `paint(painter: QPainter, option: QStyleOptionGraphicsItem, widget: QWidget \| None = None) -> None` | Paint the in-progress lasso outline. |
 | `_scene_to_data(scene_pos)` | Convert a scene position to data coordinates. |
 | `mousePressEvent(ev)` | Start a new lasso outline on a left-button press. |
 | `mouseMoveEvent(ev)` | Extend the in-progress lasso outline as the mouse moves. |
@@ -787,6 +752,236 @@ _No public classes or functions (script / entry point)._
 
 _No public classes or functions (script / entry point)._
 
+### Other
+
+#### `extract_north_atlantic_gebco_bathymetry.py`
+
+_No public classes or functions (script / entry point)._
+
+#### `get_bathy.py`
+
+| Function | Description |
+|---|---|
+| `get_bathymetry_for_points(nc_file_path: Path, lats: list[float], lons: list[float]) -> list[float]` | Retrieves the closest bathymetric values for a list of coordinate pairs |
+
+#### `gtspp_odf_output.py`
+
+gtspp_odf_output.py
+
+**class `TestSpec`**
+
+A Stage 2 test as it appears in the quality header.
+
+| Method | Description |
+|---|---|
+| *(property)* `bit() -> int` | Return the GTSPP test index, added to QCFF when the test fails. |
+
+**class `Stage1Spec`**
+
+A Stage 1 test as it appears in the quality header.
+
+| Method | Description |
+|---|---|
+| *(property)* `bit() -> int` | Return the GTSPP test index (1, 2, 4, 8, 16 or 32). |
+
+| Function | Description |
+|---|---|
+| `_clean(text: str) -> str` | Make text safe for a single-quoted ODF header string. |
+| `_result_stage1(st: Station, spec: Stage1Spec) -> str` | Describe the outcome of a Stage 1 test for the quality header. |
+| `compute_qcff(p: Profile) -> np.ndarray` | Compute the QCFF value of every data row. |
+| `_density_label(p: Profile, col: str) -> str` | Name the density column that a test 2.10 result refers to. |
+| `_result(p: Profile, spec: TestSpec) -> str` | Describe the outcome of a Stage 2 test for the quality header. |
+| `build_quality_header(p: Profile, date: str \| None = None)` | Build the ``QUALITY_HEADER`` for a profile. |
+| `_is_flag_code(code: str, df_cols) -> bool` | Check whether a parameter code is itself a flag column. |
+| `ensure_flag_columns(odf) -> None` | Make sure every parameter has a ``Q<code>`` column. |
+| `_qcff_header()` | Create the parameter header of the ``QCFF_01`` column. |
+| `apply_profile_to_odf(p: Profile, add_history: bool = True) -> None` | Write a profile's results into its toolbox object. |
+| `_raw_file_spec(path: str) -> str \| None` | Read ``FILE_SPECIFICATION`` from the raw text of an ODF file. |
+| `write_profile_odf(p: Profile, out_dir: str \| Path, add_history: bool = True) -> Path` | Write one quality-controlled ODF file. |
+| `verify_written(p: Profile, path: Path) -> list[str]` | Check a written file against the in-memory results. |
+| `print_summary(stations: Sequence[Station], profiles: Sequence[Profile]) -> None` | Print the Stage 1 and Stage 2 results to the console. |
+| `save_stage2_to_odf(profiles: Sequence[Profile], out_dir: str \| Path, add_history: bool = True, verify: bool = True) -> list[Path]` | Write quality-controlled ODF files for all profiles. |
+
+#### `gtspp_stage1.py`
+
+gtspp_stage1.py
+
+**class `QF(IntEnum)`**
+
+Quality-flag values used by GTSPP and written to ODF ``Q<code>`` columns.
+
+**class `Test(IntFlag)`**
+
+Stage 1 test indices, as used in the GTSPP QCP / QCF bit masks.
+
+**class `Stage1Config`**
+
+Settings for the Stage 1 tests.
+
+| Method | Description |
+|---|---|
+| `now_utc() -> datetime` | Return the reference time used by the date/time tests. |
+
+**class `Station`**
+
+One ODF file (event) with its Stage 1 inputs and results.
+
+| Method | Description |
+|---|---|
+| `note(msg: str) -> None` | Append a message to :attr:`messages`. |
+| `fail(test: Test, msg: str) -> None` | Record a failed test. |
+| `any_bad(*keys) -> bool` | Check whether any named field is flagged erroneous or missing. |
+| *(property)* `platform_key() -> str \| None` | Return the platform identifier in normalised form. |
+| *(property)* `when() -> datetime \| None` | Return the observation time as a ``datetime``. |
+| *(property)* `position_ok() -> bool` | Check that the start position can be used by later tests. |
+| *(property)* `qcp_hex() -> str` | Return the QCP code (tests performed) as hexadecimal text. |
+| *(property)* `qcf_hex() -> str` | Return the QCF code (tests failed) as hexadecimal text. |
+| *(property)* `label() -> str` | Return a short identifier for reports and messages. |
+
+**class `Bathymetry(Protocol)`**
+
+Protocol for a source of water depth.
+
+| Method | Description |
+|---|---|
+| `depth_at(lat: float, lon: float) -> float \| None` | Return the water depth at a position. |
+
+**class `NetCDFBathymetry`**
+
+Nearest-grid-cell water depth from a netCDF grid, read with xarray.
+
+| Method | Description |
+|---|---|
+| `__init__(path: str \| Path, var: str \| None = None, elevation_positive_up: bool = True)` | Open a bathymetry grid. |
+| `close() -> None` | Close the underlying file. |
+| `depths_at(lats: Sequence[float], lons: Sequence[float]) -> list[float \| None]` | Return the water depth at each of a list of positions. |
+| `depth_at(lat: float, lon: float) -> float \| None` | Return the water depth at the grid cell nearest a position. |
+
+| Function | Description |
+|---|---|
+| `_platforms_csv_path() -> Path` | Return the path of the platform lookup table, relative to the working directory. |
+| `get_platforms() -> list` | Read the known platform names from the toolbox lookup table. |
+| `get_platform_speeds() -> dict[str, float]` | Read the maximum speed of each platform from the toolbox lookup table. |
+| `_default_known_platforms() -> set[str]` | Return the default for :attr:`Stage1Config.known_platforms`. |
+| `_default_max_speeds() -> dict[str, float]` | Return the default for :attr:`Stage1Config.max_speed_knots`. |
+| `_norm(s: Any) -> str \| None` | Normalise an identifier for comparison. |
+| `_to_float(x: Any) -> float \| None` | Convert a value to a finite float. |
+| `parse_datetime_parts(value: Any) -> dict \| None` | Split a date/time into integer parts without validating it. |
+| `_to_datetime(o: dict \| None) -> datetime \| None` | Build a ``datetime`` from the parts made by :func:`parse_datetime_parts`. |
+| `_days_in_month(y: int, m: int) -> int` | Return the number of days in a month. |
+| `haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float` | Compute the great-circle distance between two positions. |
+| `test_1_1_platform_id(stations: Sequence[Station], cfg: Stage1Config) -> None` | Run test 1.1, Platform Identification. |
+| `test_1_2_date_time(s: Station, cfg: Stage1Config) -> None` | Run test 1.2, Impossible Date/Time. |
+| `test_1_3_location(s: Station, cfg: Stage1Config) -> None` | Run test 1.3, Impossible Location. |
+| `_sounding_value(s: Station, cfg: Stage1Config) -> float \| None` | Return a station's sounding, or ``None`` if it is missing. |
+| `_sounding_agrees(sounding: float, depth: float, tol: float) -> bool` | Check a sounding against the bathymetry. |
+| `test_1_4_position_on_land(s: Station, cfg: Stage1Config) -> None` | Run test 1.4, Position on Land. |
+| `test_1_6_impossible_sounding(s: Station, cfg: Stage1Config) -> None` | Run test 1.6, Impossible Sounding. |
+| `test_1_5_impossible_speed(stations: Sequence[Station], cfg: Stage1Config) -> None` | Run test 1.5, Impossible Speed. |
+| `run_stage1(stations: Sequence[Station], cfg: Stage1Config) -> pd.DataFrame` | Run tests 1.1 to 1.6 in the manual's order. |
+| `results_frame(stations: Sequence[Station]) -> pd.DataFrame` | Summarise Stage 1 results in a table. |
+| `_fetch(odf: Any, key: str) -> Any` | Read one header field from a toolbox object. |
+| `read_odf_file(path: str \| Path) -> Any` | Read one ODF file with ``datashop_toolbox``. |
+| `_pos(x: Any) -> float \| None` | Convert a position to a float, treating ODF null markers as missing. |
+| `station_from_odf(odf: Any, source: str \| Path = '') -> Station` | Build a :class:`Station` from a toolbox object. |
+| `station_from_raw_text(path: str \| Path) -> Station` | Build a :class:`Station` from the raw header text of an ODF file. |
+| `load_stations(folder: str \| Path, pattern: str = '*.ODF') -> list[Station]` | Read a folder of ODF files into stations. |
+
+#### `gtspp_stage2.py`
+
+gtspp_stage2.py
+
+**class `Test2(IntFlag)`**
+
+Stage 2 test indices, as used in the GTSPP QCP / QCF bit masks.
+
+**class `Region`**
+
+A sea area with its own parameter limits (test 2.2).
+
+**class `Stage2Config`**
+
+Settings for the Stage 2 tests.
+
+**class `Profile`**
+
+One profile with its values, quality flags and failure reasons.
+
+| Method | Description |
+|---|---|
+| *(static)* `code(col: str) -> str` | Return the parameter code of a column name. |
+| `cols_of(kind: str) -> list[str]` | List the columns of one kind of parameter. |
+| `partner(col: str, kind: str) -> str \| None` | Find the column of another kind that belongs to the same sensor. |
+| *(property)* `pos_ok() -> bool` | Check that the profile position can be used. |
+| `eligible(col: str, skip: Sequence[int] = BAD_I) -> np.ndarray` | Select the values that a test may use. |
+| `_gsw()` | Import and return the ``gsw`` package, or ``None`` if it is missing. |
+| `depth_m() -> np.ndarray` | Return the depth of each level in metres. |
+| `pressure_dbar() -> np.ndarray` | Return the pressure of each level in decibars. |
+| `_n() -> int` | Return the number of levels (rows) in the profile. |
+| `t90(col: str, cfg: Stage2Config) -> np.ndarray` | Return a temperature column on the ITS-90 scale. |
+| `t68(col: str, cfg: Stage2Config) -> np.ndarray` | Return a temperature column on the IPTS-68 scale. |
+| `flag(col: str, idx, new: QF, test: Test2) -> None` | Set the flag of one or more values. |
+| `note(msg: str) -> None` | Append a message to :attr:`messages`. |
+
+| Function | Description |
+|---|---|
+| `kind_of(code: str) -> str \| None` | Classify a parameter code. |
+| `_apply_range(p: Profile, col: str, lo: float, hi: float, flag: QF, test: Test2) -> None` | Flag the values of a column that are outside a range. |
+| `test_2_1_global_range(p: Profile, cfg: Stage2Config) -> None` | Run test 2.1, Global Impossible Parameter Values. |
+| `_in_polygon(lat: float, lon: float, poly: Sequence[tuple[float, float]]) -> bool` | Check whether a position is inside a polygon. |
+| `test_2_2_regional_range(p: Profile, cfg: Stage2Config) -> None` | Run test 2.2, Regional Impossible Parameter Values. |
+| `test_2_3_increasing_depth(p: Profile, cfg: Stage2Config) -> None` | Run test 2.3, Increasing Depth. |
+| `_envelope_for(depth: float, table: Sequence[tuple])` | Find the test 2.4 envelope for a depth. |
+| `test_2_4_profile_envelope(p: Profile, cfg: Stage2Config) -> None` | Run test 2.4, Profile Envelope. |
+| `test_2_5_constant_profile(p: Profile, cfg: Stage2Config) -> None` | Run test 2.5, Constant Profile. |
+| `freezing_point_ipts68(sal, pres_dbar)` | Compute the freezing point of seawater (UNESCO, 1983). |
+| `test_2_6_freezing_point(p: Profile, cfg: Stage2Config) -> None` | Run test 2.6, Freezing Point. |
+| `_tests_columns(p: Profile)` | Iterate over the temperature and salinity columns of a profile. |
+| `test_2_7_spike(p: Profile, cfg: Stage2Config) -> None` | Run test 2.7, Spike. |
+| `test_2_8_top_bottom_spike(p: Profile, cfg: Stage2Config) -> None` | Run test 2.8, Top and Bottom Spike. |
+| `test_2_9_gradient(p: Profile, cfg: Stage2Config) -> None` | Run test 2.9, Gradient. |
+| `test_2_10_density_inversion(p: Profile, cfg: Stage2Config) -> None` | Run test 2.10, Density Inversion. |
+| `test_2_11_bottom(p: Profile, cfg: Stage2Config) -> None` | Run test 2.11, Bottom. |
+| `test_2_12_temperature_inversion(p: Profile, cfg: Stage2Config) -> None` | Run test 2.12, Temperature Inversion. |
+| `is_upcast(p: Profile) -> bool` | Check whether a profile was recorded going up. |
+| `test_enabled(test: Test2, p: Profile, cfg: Stage2Config) -> bool` | Check whether a test can run in this configuration. |
+| `inherit_derived_flags(p: Profile, cfg: Stage2Config) -> None` | Give derived parameters the worse flag of their sources. |
+| `run_stage2(profiles: Sequence[Profile], cfg: Stage2Config) -> pd.DataFrame` | Run tests 2.1 to 2.12 on every profile. |
+| `combined_codes(station: Station \| None, p: Profile) -> tuple[str, str]` | Combine the Stage 1 and Stage 2 QCP / QCF codes. |
+| `profile_summary(profiles: Sequence[Profile]) -> pd.DataFrame` | Summarise Stage 2 results in a table. |
+| `flagged_values(profiles: Sequence[Profile]) -> pd.DataFrame` | List every doubtful or erroneous value. |
+| `_get_dataframe(odf: Any) -> pd.DataFrame` | Find the data table of a toolbox object. |
+| `_null_values(odf: Any) -> dict[str, float]` | Read the null value of each parameter. |
+| `profile_from_station(st: Station, default_null: float = -99.0) -> Profile` | Build a :class:`Profile` from a Stage 1 station. |
+| `load_profiles(stations: Sequence[Station]) -> list[Profile]` | Build profiles for every station that has toolbox data. |
+| `profile_from_arrays(label: str, lat: float, lon: float, columns: Mapping[str, Sequence[float]], sounding: float \| None = None) -> Profile` | Build a :class:`Profile` directly from arrays. |
+
+#### `odf_to_bufr.py`
+
+odf_to_bufr.py
+
+| Function | Description |
+|---|---|
+| `missing()` | A value of None tells pybufrkit to encode this field as BUFR 'missing'. |
+| `read_odf(odf_path: Path) -> OdfHeader` |  |
+| `build_flat_values(odf: OdfHeader, agency_code: int = DEFAULT_AGENCY_CODE) -> list` | Build the flat, positionally-ordered list of values pybufrkit expects |
+| `_col(df, params, code)` |  |
+| `_qflag(row_val)` | Pass an ODF quality flag straight through; blank/NaN -> missing. |
+| `_profile_rows(df, params)` | Build (depth_m, pressure_Pa, temperature_K, salinity_permille, |
+| `_oxygen_rows(df, params)` | Build (depth_m, pressure_Pa, dissolved_oxygen_umol_per_kg, |
+| `build_bufr_json(odf: OdfHeader, originating_centre: int, agency_code: int) -> list` |  |
+| `odf_to_bufr(odf_path: Path, output_path: Path \| None = None, originating_centre: int = DEFAULT_ORIGINATING_CENTRE, agency_code: int = DEFAULT_AGENCY_CODE, verify: bool = True) -> Path` |  |
+
+#### `rename_parameter.py`
+
+| Function | Description |
+|---|---|
+| `rename_parameter(odfobj: OdfHeader, code: str, new_code: str) -> OdfHeader` | Rename a parameter in the input OdfHeader object. |
+
+#### `run_gtspp.py`
+
+_No public classes or functions (script / entry point)._
+
 ## `odf_oracle`
 
 ### Connection Management
@@ -824,7 +1019,7 @@ Re-exports the package's public API:
 
 | Function | Description |
 |---|---|
-| `odf_to_oracle(wildcard: str, user: str, password: str, oracle_host: str, oracle_service_name: str, mypath: str) -> None` | Read ODF files and load them into the ODF_ARCHIVE Oracle database. |
+| `odf_to_oracle(wildcard: str, user: str, password: str, oracle_host: str, oracle_service_name: str, mypath: Path) -> None` | Read ODF files and load them into the ODF_ARCHIVE Oracle database. |
 
 #### `cruise_event_to_oracle.py`
 

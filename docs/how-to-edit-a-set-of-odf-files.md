@@ -54,7 +54,7 @@ from datashop_toolbox.basehdr import BaseHeader
 from datashop_toolbox.odfhdr import OdfHeader
 
 odf = OdfHeader()
-BaseHeader.reset_log_list()
+BaseHeader.reset_history_messages()
 odf.read_odf(file_path)
 ```
 
@@ -211,7 +211,7 @@ for file_path in sorted(path_to_orig.glob("*.ODF")):
     print()
 
     odf = OdfHeader()
-    BaseHeader.reset_log_list()
+    BaseHeader.reset_history_messages()
     odf.read_odf(file_path)
 
     # Add a new History Header to record the modifications that are made.

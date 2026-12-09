@@ -34,28 +34,6 @@ class QualityHeader(ValidatedBase, BaseHeader):
     quality_tests: list[str] = Field(default_factory=list)
     quality_comments: list[str] = Field(default_factory=list)
 
-    def __init__(self, config=None, **data):
-        """Initialize the quality header.
-
-        Args:
-            config: Unused; accepted for interface consistency with
-                :class:`~datashop_toolbox.basehdr.BaseHeader`. Call
-                :meth:`set_logger_and_config` to attach a logger and
-                config after construction.
-            **data: Field values used to initialize the Pydantic model.
-        """
-        super().__init__(**data)  # Calls Pydantic's __init__
-
-    def set_logger_and_config(self, logger, config):
-        """Attach a shared logger and config to this header.
-
-        Args:
-            logger: Logger instance to use for this header.
-            config: Logger configuration associated with ``logger``.
-        """
-        self.logger = logger
-        self.config = config
-
     @field_validator("quality_date", mode="before")
     @classmethod
     def validate_quality_date(cls, v):
@@ -94,16 +72,30 @@ class QualityHeader(ValidatedBase, BaseHeader):
         return [check_string(item) for item in v]
 
     def log_quality_message(self, field: str, old_value: str, new_value: str) -> None:
-        """Log a change made to a quality header field.
+        """Record a quality-header modification.
 
         Args:
-            field: Name of the field that was changed.
-            old_value: Value of the field before the change.
-            new_value: Value of the field after the change.
+            field:
+                Name of the field that was modified.
+
+            old_value:
+                Previous field value.
+
+            new_value:
+                Replacement field value.
         """
-        message = f"In Quality Header field {field.upper()} was changed from '{old_value}' to '{new_value}'"
-        # self.logger.info(message)
-        self.shared_log_list.append(message)
+
+        field = field.upper()
+        words = field.split("_")
+        field_string = ""
+        for i, w in enumerate(words):
+            if i > 0:
+                field_string = field_string + "-"
+            field_string = field_string + w.capitalize()
+
+        message = f'In Quality-Header field {field_string} was changed from "{old_value}" to "{new_value}"'
+
+        self.record_change(message)
 
     def set_quality_test(self, quality_test: str, test_number: int = 0) -> None:
         """Add or replace an entry in ``quality_tests``.
@@ -262,25 +254,35 @@ class QualityHeader(ValidatedBase, BaseHeader):
 
 
 def main():
+    """Demonstrate QualityHeader history tracking."""
+
+    BaseHeader.reset_history_messages()
 
     quality_header = QualityHeader()
-    quality_header.config = BaseHeader._default_config
-    quality_header.logger = BaseHeader._default_logger
+
     print(quality_header.print_object())
+
     quality_header.add_quality_codes()
-    # quality_header.add_qcff_info()
+
     print(quality_header.print_object())
 
     qd = quality_header.quality_date
     quality_header.log_quality_message("QUALITY_DATE", qd, "01-JUL-2017 10:45:19.00")
     quality_header.quality_date = "01-JUL-2017 10:45:19.00"
+
     quality_header.set_quality_test("Test 1")
     quality_header.set_quality_test("Test 2")
-    quality_header.quality_comments = ["Comment 1", "Comment 2"]
+
+    quality_header.add_quality_comment("Quality Control conducted by JJ.")
+
     quality_header.add_qcff_info()
+
     print(quality_header.print_object())
 
-    print(BaseHeader.shared_log_list)
+    print("\nHistory Messages:")
+
+    for entry in BaseHeader.shared_history_messages:
+        print(entry)
 
 
 if __name__ == "__main__":

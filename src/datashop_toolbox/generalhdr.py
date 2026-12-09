@@ -40,28 +40,6 @@ class GeneralCalHeader(ValidatedBase, BaseHeader):
     calibration_equation: str = ""
     calibration_comments: list[str] = Field(default_factory=list)
 
-    def __init__(self, config=None, **data):
-        """Initialize the general calibration header.
-
-        Args:
-            config: Unused; accepted for interface consistency with
-                :class:`~datashop_toolbox.basehdr.BaseHeader`. Call
-                :meth:`set_logger_and_config` to attach a logger and
-                config after construction.
-            **data: Field values used to initialize the Pydantic model.
-        """
-        super().__init__(**data)  # Calls Pydantic's __init__
-
-    def set_logger_and_config(self, logger, config):
-        """Attach a shared logger and config to this header.
-
-        Args:
-            logger: Logger instance to use for this header.
-            config: Logger configuration associated with ``logger``.
-        """
-        self.logger = logger
-        self.config = config
-
     @field_validator("parameter_code", mode="before")
     @classmethod
     def strip_param_code(cls, v):
@@ -194,20 +172,41 @@ class GeneralCalHeader(ValidatedBase, BaseHeader):
         return [str(item).strip("' ") for item in v]
 
     def log_general_message(self, field: str, old_value, new_value) -> None:
-        """Log a change made to a general calibration header field.
+        """Record a general-cal-header modification.
 
         Args:
-            field: Name of the field that was changed.
-            old_value: Value of the field before the change.
-            new_value: Value of the field after the change.
-        """
-        message = f"In General Cal Header field {field.upper()} was changed from '{old_value}' to '{new_value}'"
-        # self.logger.info(message)
-        self.shared_log_list.append(message)
+            field:
+                Name of the field that was modified.
 
-    def set_coefficient(
-        self, general_coefficient: float, general_coefficient_number: int = 0
-    ) -> None:
+            old_value:
+                Previous field value.
+
+            new_value:
+                Replacement field value.
+        """
+
+        field = field.upper()
+        words = field.split("_")
+        field_string = ""
+        for i, w in enumerate(words):
+            if i > 0:
+                field_string = field_string + "-"
+            field_string = field_string + w.capitalize()
+
+        if field in {
+            "PARAMETER_CODE",
+            "CALIBRATION_TYPE",
+            "CALIBRATION_DATE",
+            "APPLICATION_DATE",
+            "CALIBRATION_EQUATION",
+        }:
+            message = f'In General-Cal-Header field {field_string} was changed from "{old_value}" to "{new_value}"'
+        else:
+            message = f"In General-Cal-Header field {field_string} was changed from {old_value} to {new_value}"
+
+        self.record_change(message)
+
+    def set_coefficient(self, general_coefficient: float, general_coefficient_number: int = 0) -> None:
         """Add or replace a coefficient and update ``number_coefficients``.
 
         Args:
@@ -224,9 +223,7 @@ class GeneralCalHeader(ValidatedBase, BaseHeader):
                 ``general_coefficient_number`` is negative.
         """
         assert isinstance(general_coefficient, float), "general_coefficient must be a float."
-        assert isinstance(general_coefficient_number, int), (
-            "general_coefficient_number must be an integer."
-        )
+        assert isinstance(general_coefficient_number, int), "general_coefficient_number must be an integer."
         assert general_coefficient_number >= 0, "general_coefficient_number must be >= 0."
         if general_coefficient_number == 0 or general_coefficient_number > len(self.coefficients):
             self.coefficients.append(general_coefficient)
@@ -296,9 +293,7 @@ class GeneralCalHeader(ValidatedBase, BaseHeader):
                         self.number_coefficients = int(float(value))
                     case "COEFFICIENTS":
                         coefficient_list = value.split()
-                        coefficient_floats = [
-                            float(coefficient) for coefficient in coefficient_list
-                        ]
+                        coefficient_floats = [float(coefficient) for coefficient in coefficient_list]
                         self.coefficients = coefficient_floats
                         self.number_coefficients = len(coefficient_floats)
                     case "CALIBRATION_EQUATION":
@@ -332,27 +327,33 @@ class GeneralCalHeader(ValidatedBase, BaseHeader):
 
 
 def main():
-    print()
-    general_header = GeneralCalHeader()
-    general_header.config = BaseHeader._default_config
-    general_header.logger = BaseHeader._default_logger
-    print(general_header.print_object())
-    general_header.parameter_code = "PSAR_01"
-    general_header.calibration_type = "Linear"
-    general_header.calibration_date = "28-May-2020 00:00:00.00"
-    general_header.application_date = "14-Oct-2020 23:59:59.99"
-    general_header.number_coefficients = 2
-    general_header.coefficients = [0.75, 1.05834]
-    general_header.calibration_equation = "y = mx + b"
-    general_header.set_calibration_comment("This is a comment")
-    general_header.log_general_message(
-        "calibration_equation", general_header.calibration_equation, "Y = X^2 + MX + B"
+    """Demonstrate GeneralCalHeader history tracking."""
+
+    general_cal_header = GeneralCalHeader()
+
+    BaseHeader.reset_history_messages()
+
+    print(general_cal_header.print_object())
+
+    general_cal_header.parameter_code = "PSAR_01"
+    general_cal_header.calibration_type = "Linear"
+    general_cal_header.calibration_date = "28-May-2020 00:00:00.00"
+    general_cal_header.application_date = "14-Oct-2020 23:59:59.99"
+    general_cal_header.number_coefficients = 2
+    general_cal_header.coefficients = [0.75, 1.05834]
+    general_cal_header.calibration_equation = "y = mx + b"
+
+    general_cal_header.set_calibration_comment("This is a comment")
+
+    general_cal_header.log_general_message(
+        "calibration_equation", general_cal_header.calibration_equation, "Y = X^2 + MX + B"
     )
-    general_header.set_coefficient(3.5, 1)
-    print(general_header.print_object())
-    for log_entry in BaseHeader.shared_log_list:
-        print(log_entry)
-    print()
+    general_cal_header.set_coefficient(3.5, 1)
+
+    print(general_cal_header.print_object())
+
+    for entry in BaseHeader.shared_history_messages:
+        print(entry)
 
 
 if __name__ == "__main__":

@@ -98,7 +98,7 @@ class TestPrinting:
 
 def test_log_data_message():
     DataRecords().log_data_message("parameter_list", "a", "b")
-    assert BaseHeader.shared_log_list == ["In DataRecords field PARAMETER_LIST was changed from 'a' to 'b'"]
+    assert BaseHeader.shared_history_messages == ["In DataRecords field PARAMETER_LIST was changed from 'a' to 'b'"]
 
 
 def test_empty_dataframe_is_a_dataframe():

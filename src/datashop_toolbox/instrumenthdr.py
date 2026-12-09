@@ -26,28 +26,6 @@ class InstrumentHeader(ValidatedBase, BaseHeader):
     serial_number: str = ""
     description: str = ""
 
-    def __init__(self, config=None, **data):
-        """Initialize the instrument header.
-
-        Args:
-            config: Unused; accepted for interface consistency with
-                :class:`~datashop_toolbox.basehdr.BaseHeader`. Call
-                :meth:`set_logger_and_config` to attach a logger and
-                config after construction.
-            **data: Field values used to initialize the Pydantic model.
-        """
-        super().__init__(**data)  # Calls Pydantic's __init__
-
-    def set_logger_and_config(self, logger, config):
-        """Attach a shared logger and config to this header.
-
-        Args:
-            logger: Logger instance to use for this header.
-            config: Logger configuration associated with ``logger``.
-        """
-        self.logger = logger
-        self.config = config
-
     @field_validator("*", mode="before")
     @classmethod
     def strip_strings(cls, v):
@@ -65,23 +43,30 @@ class InstrumentHeader(ValidatedBase, BaseHeader):
         return v
 
     def log_instrument_message(self, field: str, old_value: str, new_value: str) -> None:
-        """Log a change made to an instrument header field.
+        """Record a instrument-header modification.
 
         Args:
-            field: Name of the field that was changed.
-            old_value: Value of the field before the change. An empty
-                string is logged as ``''``.
-            new_value: Value of the field after the change.
+            field:
+                Name of the field that was modified.
 
-        Raises:
-            AssertionError: If ``field`` is not a string.
+            old_value:
+                Previous field value.
+
+            new_value:
+                Replacement field value.
         """
-        assert isinstance(field, str), "Input argument 'field' must be a string."
-        if old_value == "":
-            old_value = "''"
-        message = f"In Instrument Header field {field.upper()} was changed from {old_value} to '{new_value}'"
-        # self.logger.info(message)
-        self.shared_log_list.append(message)
+
+        field = field.upper()
+        words = field.split("_")
+        field_string = ""
+        for i, w in enumerate(words):
+            if i > 0:
+                field_string = field_string + "-"
+            field_string = field_string + w.capitalize()
+
+        message = f'In the Cruise-Header field {field_string} was changed from "{old_value}" to "{new_value}"'
+
+        self.record_change(message)
 
     def populate_object(self, instrument_fields: list):
         """Populate fields from parsed ODF instrument header lines.
@@ -97,9 +82,7 @@ class InstrumentHeader(ValidatedBase, BaseHeader):
         Raises:
             AssertionError: If ``instrument_fields`` is not a list.
         """
-        assert isinstance(instrument_fields, list), (
-            "Input argument 'instrument_fields' must be a list."
-        )
+        assert isinstance(instrument_fields, list), "Input argument 'instrument_fields' must be a list."
         for header_line in instrument_fields:
             tokens = header_line.split("=", maxsplit=1)
             instrument_dict = list_to_dict(tokens)
@@ -134,23 +117,30 @@ class InstrumentHeader(ValidatedBase, BaseHeader):
 
 
 def main():
-    instrument_header = InstrumentHeader()
-    instrument_header.config = BaseHeader._default_config
-    instrument_header.logger = BaseHeader._default_logger
+    """Demonstrate InstrumentHeader history tracking."""
 
-    # Set logger/config if needed, e.g.:
-    # instrument_header.set_logger_and_config(BaseHeader._default_logger, BaseHeader._default_config)
+    instrument_header = InstrumentHeader()
+
+    BaseHeader.reset_history_messages()
+
     print(instrument_header.print_object())
+
+    instrument_header.log_instrument_message("instrument_type", instrument_header.instrument_type, "CTD")
     instrument_header.instrument_type = "CTD"
+
+    instrument_header.log_instrument_message("model", instrument_header.model, "SBE 9")
     instrument_header.model = "SBE 9"
+
+    instrument_header.log_instrument_message("serial_number", instrument_header.serial_number, "12345")
     instrument_header.serial_number = "12345"
-    instrument_header.log_instrument_message(
-        "description", instrument_header.description, "SeaBird CTD"
-    )
+
+    instrument_header.log_instrument_message("description", instrument_header.description, "SeaBird CTD")
     instrument_header.description = "SeaBird CTD"
+
     print(instrument_header.print_object())
-    for log_entry in BaseHeader.shared_log_list:
-        print(log_entry)
+
+    for entry in BaseHeader.shared_history_messages:
+        print(entry)
 
 
 if __name__ == "__main__":

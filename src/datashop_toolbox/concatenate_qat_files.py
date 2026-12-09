@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 
-def concatenate_qat_files(mission_number: str, qat_folder_path: str):
+def concatenate_qat_files(mission_number: str, qat_folder_path: Path):
     """Concatenate all .qat files in a folder into one CSV file.
 
     Reads every ``*.qat`` file in ``qat_folder_path``, extracts the
@@ -27,16 +27,16 @@ def concatenate_qat_files(mission_number: str, qat_folder_path: str):
     header_line = ""
 
     # Get the list of files to concatenate.
-    filelist = Path.glob("*.qat")
-    print(filelist)
+    filelist = qat_folder_path.glob(pattern="*.qat")
 
     # Open the output file.
-    fout = Path.open(f"{mission_number}_QAT.csv", "w+")
+    concatenated_qat_file = Path(f"{mission_number}_QAT.csv")
+    fout = Path.open(concatenated_qat_file, "w+")
 
-    # Iterate through the list of input files.
+    # Iterate through the list of input file paths.
     for i, filename in enumerate(filelist):
         # Get the event number from the filename.
-        event = filename[5:8]
+        event = filename.stem[5:8]
 
         print("Processing event: ", event)
 
@@ -68,7 +68,7 @@ def concatenate_qat_files(mission_number: str, qat_folder_path: str):
                 params[0:0] = []
 
                 # Insert the filename in as the first parameter in the list.
-                file_minus_ext = filename[0:8]
+                file_minus_ext = filename.stem[0:8]
                 params[:0] = [file_minus_ext]
 
                 # Iterate through the list and remove all leading and trailing spaces.
@@ -89,9 +89,7 @@ def concatenate_qat_files(mission_number: str, qat_folder_path: str):
 def main():
     from pathlib import Path
 
-    qat_path = Path(
-        "C:/DFO-MPO/DEV/Data/2025/BCD2025669/DATASHOP_PROCESSING/Step_2_Apply_Calibrations/QAT/"
-    )
+    qat_path = Path("C:/DFO-MPO/DEV/Data/2025/BCD2025669/DATASHOP_PROCESSING/Step_2_Apply_Calibrations/QAT/")
     concatenate_qat_files("BCD2025669", qat_path)
 
 

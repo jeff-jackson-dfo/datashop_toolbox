@@ -23,6 +23,28 @@ class ParamInfo(TypedDict):
     print_decimal_places: int
 
 
+DEFAULT_PARAM_INFO: ParamInfo = {
+    "description": "Unknown",
+    "units": "Unknown",
+    "print_field_width": 0,
+    "print_decimal_places": 0,
+}
+
+
+def _fill_param_info(cursor, row) -> ParamInfo:
+    description = cursor.description
+    if description is None:
+        return DEFAULT_PARAM_INFO.copy()
+    column_names = [desc[0].lower() for desc in description]
+    pinfo = dict(zip(column_names, row, strict=True))
+    return {
+        "description": pinfo.get("description", "Unknown"),
+        "units": pinfo.get("units", "Unknown"),
+        "print_field_width": pinfo.get("print_field_width", 0),
+        "print_decimal_places": pinfo.get("print_decimal_places", 0),
+    }
+
+
 def lookup_parameter(database: str, parameter: str) -> ParamInfo:
     """Get the parameter information from the a database.
 
@@ -40,12 +62,7 @@ def lookup_parameter(database: str, parameter: str) -> ParamInfo:
         recognized.
     """
 
-    parameter_info: ParamInfo = {
-        "description": "Unknown",
-        "units": "Unknown",
-        "print_field_width": 0,
-        "print_decimal_places": 0,
-    }
+    parameter_info = DEFAULT_PARAM_INFO.copy()
 
     match database:
         case "oracle":
@@ -53,52 +70,45 @@ def lookup_parameter(database: str, parameter: str) -> ParamInfo:
             pool = get_database_pool()
             connection = pool.acquire()
 
-            sql_statement = f"select * from ODF_PARAMETERS where code = '{parameter}'"
-            with connection.cursor() as cursor:
-                for row in cursor.execute(sql_statement):
-                    result = row
-
-                column_names = [desc[0].lower() for desc in cursor.description]
-                pinfo = dict(zip(column_names, result, strict=False))
-                parameter_info["description"] = pinfo.get("description", "Unknown")
-                parameter_info["units"] = pinfo.get("units", "Unknown")
-                parameter_info["print_field_width"] = pinfo.get("print_field_width", 0)
-                parameter_info["print_decimal_places"] = pinfo.get("print_decimal_places", 0)
-
-            # Release the connection back to the pool and close the pool.
-            pool.drop(connection)
-            pool.close()
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "select * from ODF_PARAMETERS where code = :code",
+                        code=parameter,
+                    )
+                    row = cursor.fetchone()
+                    if row is not None:
+                        parameter_info = _fill_param_info(cursor, row)
+            finally:
+                # Release the connection back to the pool and close the pool.
+                pool.drop(connection)
+                pool.close()
 
         case "sqlite":
-            # Get a safe, real filesystem path to the packaged parameters.db
-            with resources.as_file(
-                resources.files("datashop_toolbox.database").joinpath("parameters.db")
-            ) as db_path:
+            with resources.as_file(resources.files("datashop_toolbox.database").joinpath("parameters.db")) as db_path:
                 with sqlite3.connect(db_path) as conn:
-                    sql_statement = f"select * from ODF_PARAMETERS where code = '{parameter}'"
-
-                    cursor = conn.execute(sql_statement)
-
-                    for row in cursor:
-                        result = row
-
-                    column_names = [desc[0].lower() for desc in cursor.description]
-                    pinfo = dict(zip(column_names, result, strict=False))
-                    parameter_info["description"] = pinfo.get("description", "Unknown")
-                    parameter_info["units"] = pinfo.get("units", "Unknown")
-                    parameter_info["print_field_width"] = pinfo.get("print_field_width", 0)
-                    parameter_info["print_decimal_places"] = pinfo.get("print_decimal_places", 0)
+                    cursor = conn.execute(
+                        "select * from ODF_PARAMETERS where code = ?",
+                        (parameter,),
+                    )
+                    row = cursor.fetchone()
+                    if row is not None:
+                        parameter_info = _fill_param_info(cursor, row)
 
     return parameter_info
 
 
 def main():
 
-    # Get parameter information for TEMP from the ODF database.
-    parameter = "TEMP"
-    # pinfo = lookup_parameter('oracle', parameter)
-    pinfo = lookup_parameter("sqlite", parameter)
-    print(pinfo)
+    # Get parameter information for TE90 from the Oracle ODF_ARCHIVE database.
+    parameter1 = "TE90"
+    pinfo1 = lookup_parameter("oracle", parameter1)
+    print(pinfo1)
+
+    # Get parameter information for SIGP from the sqlite "parameters.db" database.
+    parameter2 = "SIGP"
+    pinfo2 = lookup_parameter("sqlite", parameter2)
+    print(pinfo2)
 
 
 if __name__ == "__main__":

@@ -25,7 +25,9 @@ class TestDefaultsAndValidation:
         header.units = " 'decibars' "
         assert header.units == "decibars"
 
-    @pytest.mark.parametrize(("value", "expected"), [("3", True), ("3.0", True), (4.0, True), ("3.5", False), ("x", False)])
+    @pytest.mark.parametrize(
+        ("value", "expected"), [("3", True), ("3.0", True), (4.0, True), ("3.5", False), ("x", False)]
+    )
     def test_is_float_and_int(self, value, expected):
         assert ParameterHeader.is_float_and_int(value) is expected
 
@@ -183,4 +185,4 @@ class TestPrintObject:
 
 def test_log_parameter_message():
     ParameterHeader().log_parameter_message("units", "a", "b")
-    assert BaseHeader.shared_log_list == ["In Parameter Header field UNITS was changed from 'a' to 'b'"]
+    assert BaseHeader.shared_history_messages == ["In Parameter Header field UNITS was changed from 'a' to 'b'"]

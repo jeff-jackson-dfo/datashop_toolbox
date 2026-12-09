@@ -108,7 +108,7 @@ def process_mtr_files_for_worker(
         raise TypeError("user_input_metadata must be a dict")
 
     # Look for CSV files
-    all_files = list(Path('.').glob("*.csv"))
+    all_files = list(Path(".").glob("*.csv"))
     if not all_files:
         log(f"No CSV files found in: {input_data_folder_path}")
         raise FileNotFoundError(f"No CSV files found in: {input_data_folder_path}")
@@ -117,17 +117,19 @@ def process_mtr_files_for_worker(
     base_name_output = "Step_1_Create_ODF"
     out_folder_path = Path(output_data_folder_path).resolve()
     out_odf_path = Path(out_folder_path / base_name_output)
-    odf_path = Path(out_odf_path).resolve() 
+    odf_path = Path(out_odf_path).resolve()
     try:
         shutil.rmtree(odf_path)
         odf_path.mkdir(parents=True, exist_ok=False)
-        print(f"Overwriting existing data folder name: \
+        print(
+            f"Overwriting existing data folder name: \
                 Step_1_Create_ODF and path for .odf files: {odf_path}"
         )
     except Exception as e:
         print(e)
         odf_path.mkdir(parents=True, exist_ok=True)
-        print(f"Created a new output data folder name: \
+        print(
+            f"Created a new output data folder name: \
                 Step_1_Create_ODF and path for .odf files: {odf_path}"
         )
 
@@ -153,9 +155,7 @@ def process_mtr_files_for_worker(
             history_header.set_process(f"INITIAL FILE CREATED BY {operator.upper()}")
             mtr.history_headers.append(history_header)
 
-            mtr.process_thermograph(
-                institution, instrument, metadata_file_path, mtr_path, user_input_metadata
-            )
+            mtr.process_thermograph(institution, instrument, metadata_file_path, mtr_path, user_input_metadata)
 
             file_spec = mtr.generate_file_spec()
             mtr.file_specification = file_spec
@@ -174,7 +174,7 @@ def process_mtr_files_for_worker(
             log(f"SUCCESS: {file_name} → {odf_file_path}")
 
             # Reset the shared log list
-            BaseHeader.reset_log_list()
+            BaseHeader.reset_history_messages()
         except Exception as e:
             log(f"ERROR processing {file_name}: {e}")
             log(traceback.format_exc())
@@ -303,9 +303,7 @@ def run_automated_start_qc():
                     return
 
             if not metadata_file_path or not input_data_folder_path or not output_data_folder_path:
-                log_window.write(
-                    "❌ Missing metadata, input or output folder. Please try again, or exit program....."
-                )
+                log_window.write("❌ Missing metadata, input or output folder. Please try again, or exit program.....")
                 return
 
             if institution == "BIO":
@@ -539,7 +537,7 @@ def process_thermograph_data(
         return batch_result_container
 
     # Look for CSV files
-    all_files = list(Path('.').glob("*.csv"))
+    all_files = list(Path(".").glob("*.csv"))
     if not all_files:
         print(f"No CSV files found in: {input_data_folder_path}")
         batch_result_container["finished"] = False
@@ -549,17 +547,19 @@ def process_thermograph_data(
     base_name_output = "Step_1_Create_ODF"
     out_folder_path = Path(output_data_folder_path).resolve()
     out_odf_path = Path(out_folder_path / base_name_output)
-    odf_path = Path(out_odf_path).resolve() 
+    odf_path = Path(out_odf_path).resolve()
     try:
         shutil.rmtree(odf_path)
         odf_path.mkdir(parents=True, exist_ok=False)
-        print(f"Overwriting existing data folder name: \
+        print(
+            f"Overwriting existing data folder name: \
                 Step_1_Create_ODF and path for .odf files: {odf_path}"
         )
     except FileNotFoundError as e:
         print(e)
         odf_path.mkdir(parents=True, exist_ok=True)
-        print(f"Created a new output data folder name: \
+        print(
+            f"Created a new output data folder name: \
                 Step_1_Create_ODF and path for .odf files: {odf_path}"
         )
 
@@ -587,9 +587,7 @@ def process_thermograph_data(
             history_header.set_process(f"INITIAL FILE CREATED BY {operator.upper()}")
             mtr.history_headers.append(history_header)
 
-            mtr.process_thermograph(
-                institution, instrument, metadata_file_path, mtr_path, user_input_metadata
-            )
+            mtr.process_thermograph(institution, instrument, metadata_file_path, mtr_path, user_input_metadata)
 
             file_spec = mtr.generate_file_spec()
             mtr.file_specification = file_spec
@@ -608,7 +606,7 @@ def process_thermograph_data(
             print(f"SUCCESS: {file_name} → {odf_file_path}")
 
             # Reset the shared log list
-            BaseHeader.reset_log_list()
+            BaseHeader.reset_history_messages()
         except Exception as e:
             print(f"ERROR processing {file_name}: {e}")
             print(traceback.format_exc())
@@ -1068,14 +1066,10 @@ def on_mtr_processing_finished(log_ui, success):
     log_ui.worker = None
 
 
-
 def main():
-    #run_manual_start_qc()
+    # run_manual_start_qc()
     run_automated_start_qc()
-
-
 
 
 if __name__ == "__main__":
     main()
-    

@@ -1,6 +1,10 @@
 import logging
 
+from rich.logging import RichHandler
+
 from datashop_toolbox.odfhdr import OdfHeader
+
+logging.basicConfig(level="INFO", format="%(message)s", handlers=[RichHandler(markup=True)])
 
 
 def remove_parameter(odfobj: OdfHeader, code: str) -> OdfHeader:
@@ -44,19 +48,23 @@ def remove_parameter(odfobj: OdfHeader, code: str) -> OdfHeader:
             # Step 4) Remove associated print format for parameter.
             del print_formats[code]
 
-            print(f"The code {code} has been removed.")
-
             # Updated the associated OdfHeader object's attributes.
             odfobj.data.data_frame = data
             odfobj.data.parameter_list = parameter_list
             odfobj.data.print_formats = print_formats
             odfobj.parameter_headers = parameter_headers
-            odfobj.log_odf_message(f'Parameter "{code}" was removed.', "base")
+            odfobj.log_odf_message(f'The Parameter-Header with "{code}" was removed from this ODF object.', "base")
+
+            logging.info("=" * 80)
+            logging.info(f"The Parameter-Header with code {code} was removed from this ODF object.")
+            logging.info("=" * 80)
+            print("\n")
 
     return odfobj
 
 
 def main():
+    """Demonstrate remove_parameter functionality and history tracking."""
 
     from pathlib import Path
 

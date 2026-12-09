@@ -121,9 +121,7 @@ for file_name in files:
     odf.cruise_header.log_cruise_message("cruise_name", cruise_name, "GEORGES BANK (NAFO AREA 4X)")
     cruise_description = odf.cruise_header.cruise_description
     odf.cruise_header.cruise_description = "AZMP ECOSYSTEM TRAWL SURVEY"
-    odf.cruise_header.log_cruise_message(
-        "cruise_description", cruise_description, "AZMP ECOSYSTEM TRAWL SURVEY"
-    )
+    odf.cruise_header.log_cruise_message("cruise_description", cruise_description, "AZMP ECOSYSTEM TRAWL SURVEY")
 
     if event == 2800:
         odf.event_header.event_number = "280"
@@ -142,9 +140,7 @@ for file_name in files:
 
     # Update Event_Header
     odf.event_header.creation_date = odfutils.check_datetime(odf.event_header.creation_date)
-    odf.event_header.orig_creation_date = odfutils.check_datetime(
-        odf.event_header.orig_creation_date
-    )
+    odf.event_header.orig_creation_date = odfutils.check_datetime(odf.event_header.orig_creation_date)
     odf.event_header.start_date_time = odfutils.check_datetime(odf.event_header.start_date_time)
     odf.event_header.end_date_time = odfutils.check_datetime(odf.event_header.end_date_time)
     sampling_interval = odf.event_header.sampling_interval
@@ -200,7 +196,7 @@ for file_name in files:
     file1.close()
 
     # Reset the shared log list
-    BaseHeader.reset_log_list()
+    BaseHeader.reset_history_messages()
 
     os.chdir(path_to_orig)
 

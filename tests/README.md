@@ -46,7 +46,7 @@ The Oracle tests check *what would be sent to Oracle* (tables, bind variables, c
 
 | Fixture | Purpose |
 |---|---|
-| `clean_shared_log` (automatic) | `BaseHeader.shared_log_list` is class-level state shared by every header. This fixture empties it before and after every test so tests cannot affect each other. |
+| `clean_shared_log` (automatic) | `BaseHeader.shared_history_messages` is class-level state shared by every header. This fixture empties it before and after every test so tests cannot affect each other. |
 | `sample_odf_text` | A small, valid ODF 2.0 file as a string: one cruise, event, instrument and history header, three parameters (time, pressure, temperature) and three data rows. |
 | `sample_odf_path` | The sample text written to a temporary `.ODF` file (cp1252 encoded, like real files). |
 | `sample_odf` | An `OdfHeader` already populated by reading that file. Used by the ODF, GTSPP and Oracle tests. |

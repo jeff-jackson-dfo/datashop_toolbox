@@ -67,28 +67,6 @@ class EventHeader(ValidatedBase, BaseHeader):
     set_number: str = ""
     event_comments: list[str] = Field(default_factory=list)
 
-    def __init__(self, config=None, **data):
-        """Initialize the event header.
-
-        Args:
-            config: Unused; accepted for interface consistency with
-                :class:`~datashop_toolbox.basehdr.BaseHeader`. Call
-                :meth:`set_logger_and_config` to attach a logger and
-                config after construction.
-            **data: Field values used to initialize the Pydantic model.
-        """
-        super().__init__(**data)  # Calls Pydantic's __init__
-
-    def set_logger_and_config(self, logger, config):
-        """Attach a shared logger and config to this header.
-
-        Args:
-            logger: Logger instance to use for this header.
-            config: Logger configuration associated with ``logger``.
-        """
-        self.logger = logger
-        self.config = config
-
     @field_validator("*", mode="before")
     @classmethod
     def strip_strings(cls, v):
@@ -150,19 +128,31 @@ class EventHeader(ValidatedBase, BaseHeader):
         raise TypeError(f"{info.field_name} must be a float or string representing a float, got {type(v)}")
 
     def log_event_message(self, field: str, old_value, new_value) -> None:
-        """Log a change made to an event header field.
+        """Record a event-header modification.
 
         Args:
-            field: Name of the field that was changed. If
-                ``"EVENT_COMMENTS"``, no change is logged and the caller
-                is directed to :meth:`set_event_comment` instead.
-            old_value: Value of the field before the change.
-            new_value: Value of the field after the change.
+            field:
+                Name of the field that was modified.
+
+            old_value:
+                Previous field value.
+
+            new_value:
+                Replacement field value.
         """
+
         field = field.upper()
+        words = field.split("_")
+        field_string = ""
+        for i, w in enumerate(words):
+            if i > 0:
+                field_string = field_string + "-"
+            field_string = field_string + w.capitalize()
+
         if field == "EVENT_COMMENTS":
             self.logger.info("Use method 'set_event_comment' to modify EVENT_COMMENTS.")
             return
+
         if field in {
             "DATA_TYPE",
             "EVENT_NUMBER",
@@ -175,11 +165,11 @@ class EventHeader(ValidatedBase, BaseHeader):
             "STATION_NAME",
             "SET_NUMBER",
         }:
-            message = f'In Event Header field {field} was changed from "{old_value}" to "{new_value}"'
+            message = f'In Event-Header field {field_string} was changed from "{old_value}" to "{new_value}"'
         else:
-            message = f"In Event Header field {field} was changed from {old_value} to {new_value}"
-        # self.logger.info(message)
-        self.shared_log_list.append(message)
+            message = f"In Event-Header field {field_string} was changed from {old_value} to {new_value}"
+
+        self.record_change(message)
 
     def set_event_comment(self, event_comment: str, comment_number: int = 0) -> None:
         """Add or replace an entry in ``event_comments``.
@@ -304,16 +294,25 @@ class EventHeader(ValidatedBase, BaseHeader):
 
 
 def main():
+    """Demonstrate EventHeader history tracking."""
+
+    BaseHeader.reset_history_messages()
+
     event = EventHeader()
-    event.config = BaseHeader._default_config
-    event.logger = BaseHeader._default_logger
+
     print(event.print_object())
+
     event.log_event_message("station_name", event.station_name, "STN_01")
     event.station_name = "STN_01"
+
     event.set_event_comment("Good cast!")
+
     print(event.print_object())
-    for log_entry in BaseHeader.shared_log_list:
-        print(log_entry)
+
+    print("\nHistory Messages:")
+
+    for entry in BaseHeader.shared_history_messages:
+        print(entry)
 
 
 if __name__ == "__main__":

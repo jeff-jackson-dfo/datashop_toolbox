@@ -65,28 +65,6 @@ class ParameterHeader(ValidatedBase, BaseHeader):
     number_valid: int = 0
     number_null: int = 0
 
-    def __init__(self, config=None, **data):
-        """Initialize the parameter header.
-
-        Args:
-            config: Unused; accepted for interface consistency with
-                :class:`~datashop_toolbox.basehdr.BaseHeader`. Call
-                :meth:`set_logger_and_config` to attach a logger and
-                config after construction.
-            **data: Field values used to initialize the Pydantic model.
-        """
-        super().__init__(**data)  # Calls Pydantic's __init__
-
-    def set_logger_and_config(self, logger, config):
-        """Attach a shared logger and config to this header.
-
-        Args:
-            logger: Logger instance to use for this header.
-            config: Logger configuration associated with ``logger``.
-        """
-        self.logger = logger
-        self.config = config
-
     @field_validator("*", mode="before")
     @classmethod
     def strip_strings(cls, v):
@@ -104,20 +82,39 @@ class ParameterHeader(ValidatedBase, BaseHeader):
         return v
 
     def log_parameter_message(self, field: str, old_value: str, new_value: str) -> None:
-        """Log a change made to a parameter header field.
+        """Record a parameter-header modification.
 
         Args:
-            field: Name of the field that was changed.
-            old_value: Value of the field before the change.
-            new_value: Value of the field after the change.
+            field:
+                Name of the field that was modified.
 
-        Raises:
-            AssertionError: If ``field`` is not a string.
+            old_value:
+                Previous field value.
+
+            new_value:
+                Replacement field value.
         """
-        assert isinstance(field, str), "Input argument 'field' must be a string."
-        message = f"In Parameter Header field {field.upper()} was changed from '{old_value}' to '{new_value}'"
-        # self.logger.info(message)
-        self.shared_log_list.append(message)
+
+        field = field.upper()
+        words = field.split("_")
+        field_string = ""
+        for i, w in enumerate(words):
+            if i > 0:
+                field_string = field_string + "-"
+            field_string = field_string + w.capitalize()
+
+        if field in {
+            "TYPE",
+            "NAME",
+            "UNITS",
+            "CODE",
+            "NULL_VALUE",
+        }:
+            message = f'In Parameter-Header field {field_string} was changed from "{old_value}" to "{new_value}"'
+        else:
+            message = f"In Parameter-Header field {field_string} was changed from {old_value} to {new_value}"
+
+        self.record_change(message)
 
     @staticmethod
     def is_float_and_int(value) -> bool:
@@ -161,9 +158,7 @@ class ParameterHeader(ValidatedBase, BaseHeader):
                 present for an ``"INTE"`` parameter but is not a valid
                 whole-number value.
         """
-        assert isinstance(parameter_fields, list), (
-            "Input argument 'parameter_fields' must be a list."
-        )
+        assert isinstance(parameter_fields, list), "Input argument 'parameter_fields' must be a list."
         for header_line in parameter_fields:
             tokens = header_line.split("=", maxsplit=1)
             parameter_dict = list_to_dict(tokens)
@@ -223,9 +218,7 @@ class ParameterHeader(ValidatedBase, BaseHeader):
                             if self.is_float_and_int(value):
                                 self.minimum_value = int(float(value))
                             else:
-                                raise ValueError(
-                                    f"{self.__class__.__name__}: Invalid integer value: {value}"
-                                )
+                                raise ValueError(f"{self.__class__.__name__}: Invalid integer value: {value}")
                         elif self.type in ("SING", "DOUB"):
                             self.minimum_value = float(value)
                         else:
@@ -243,9 +236,7 @@ class ParameterHeader(ValidatedBase, BaseHeader):
                             if self.is_float_and_int(value):
                                 self.maximum_value = int(float(value))
                             else:
-                                raise ValueError(
-                                    f"{self.__class__.__name__}: Invalid integer value: {value}"
-                                )
+                                raise ValueError(f"{self.__class__.__name__}: Invalid integer value: {value}")
                         elif self.type in ("SING", "DOUB"):
                             self.maximum_value = float(value)
                         else:
@@ -332,6 +323,9 @@ class ParameterHeader(ValidatedBase, BaseHeader):
 
 
 def main():
+    """Demonstrate GeneralCalHeader history tracking."""
+
+    BaseHeader.reset_history_messages()
 
     param2 = ParameterHeader(
         type="SYTM",
@@ -370,6 +364,15 @@ def main():
     param1.number_valid = 1064
     param1.number_null = 643
     print(param1.print_object())
+
+    param1.log_parameter_message("units", param1.units, "Kg")
+    param1.units = "Kg"
+    print(param1.print_object())
+
+    print("\nParameter Messages:")
+
+    for entry in BaseHeader.shared_history_messages:
+        print(entry)
 
 
 if __name__ == "__main__":
