@@ -81,42 +81,56 @@ class OdfHeader(ValidatedBase, BaseHeader):
     record_header: RecordHeader = Field(default_factory=RecordHeader)
     data: DataRecords = Field(default_factory=DataRecords)
 
-    def __init__(self, config=None, **data):
-        """Initialize the ODF header and its child header objects.
+    def __init__(self, **data):
+        """Initialize the ODF header."""
+
+        super().__init__(**data)
+
+    def log_odf_message(
+        self,
+        message: str,
+        type: str = "self",
+    ) -> None:
+        """Record an ODF-level modification message.
+
+        This method records a history message that can later be
+        written into a HISTORY_HEADER. It does not emit a logging
+        message to the application logger.
 
         Args:
-            config: Optional configuration passed to :class:`BaseHeader`.
-            **data: Field values used to initialize the Pydantic model.
-        """
-        super().__init__(**data)  # Calls Pydantic's __init__
-        BaseHeader.__init__(self, config)  # Ensures logger and config are set
-        self.cruise_header.set_logger_and_config(self.logger, self.config)
-        self.event_header.set_logger_and_config(self.logger, self.config)
-        self.instrument_header.set_logger_and_config(self.logger, self.config)
-        if self.quality_header is not None:
-            self.quality_header.set_logger_and_config(self.logger, self.config)
-        if self.meteo_header is not None:
-            self.meteo_header.set_logger_and_config(self.logger, self.config)
-        self.record_header.set_logger_and_config(self.logger, self.config)
+            message:
+                Message describing the modification.
 
-    def log_odf_message(self, message: str, type: str = "self"):
-        """Log a message for the ODF header.
+            type:
+                Message formatting mode.
 
-        Args:
-            message: Message to log.
-            type: Logging destination. ``"self"`` adds the message to the
-                ODF header log; ``"base"`` delegates to the base-header log.
+                ``"self"``
+                    Prefix the message with
+                    ``"In ODF Header field"``.
+
+                ``"base"``
+                    Store the message unchanged.
 
         Raises:
-            AssertionError: If ``message`` or ``type`` is not a string.
+            AssertionError:
+                Raised when either input argument is not a string.
         """
-        assert isinstance(message, str), "Input argument 'message' must be a string."
-        assert isinstance(type, str), "Input argument 'type' must be a string."
+
+        assert isinstance(
+            message,
+            str,
+        ), "Input argument 'message' must be a string."
+
+        assert isinstance(
+            type,
+            str,
+        ), "Input argument 'type' must be a string."
+
         if type == "self":
-            self.logger.info(f"In ODF Header field {message}")
-            self.shared_log_list.append(f"In ODF Header field {message}")
+            self.record_change(f"In ODF Header field {message}")
+
         elif type == "base":
-            self.log_message(message)
+            self.record_change(message)
 
     # -------------------
     # Validators
@@ -546,14 +560,16 @@ class OdfHeader(ValidatedBase, BaseHeader):
                 self.history_headers.append(history_comment)
 
     def add_log_to_history(self) -> None:
-        """Add pending shared log messages to processing history.
+        """Add pending history messages to processing history.
 
-        After the messages are added, the shared log list is cleared.
-        """
-        # Access the log records stored in the custom handler
-        for log_entry in self.shared_log_list:
+        All messages currently stored in
+        :attr:`BaseHeader.shared_history_messages`
+        are written to the most recent HISTORY_HEADER
+        and then removed from the shared history list.
+        """  # Access the log records stored in the custom handler
+        for log_entry in self.shared_history_messages:
             self.add_to_history(log_entry)
-        self.shared_log_list.clear()
+        self.shared_history_messages.clear()
 
     def add_to_log(self, message: str) -> None:
         """Append a message to the shared ODF log.
@@ -566,7 +582,7 @@ class OdfHeader(ValidatedBase, BaseHeader):
         """
         assert isinstance(message, str), "Input argumnet 'message' must be a string."
         # Access the log records stored in the custom handler
-        self.shared_log_list.append(message)
+        self.record_change(message)
 
     # def update_parameter(self, parameter_code: str, attribute: str, value) -> None:
     #     assert isinstance(parameter_code, str), "Input argumnet 'parameter_code' must be a string."
@@ -821,13 +837,12 @@ def main():
 
     if test_creation:
         odf = OdfHeader()
-        odf.reset_log_list()
+        odf.reset_history_messages()
 
         user = "Jeff Jackson"
         odf.log_odf_message(f"{user} made the following modifications to this file:", "base")
 
         # Modify some of the odf metadata
-        odf.cruise_header.set_logger_and_config(odf.logger, odf.config)
         org = odf.cruise_header.organization
         odf.cruise_header.log_cruise_message("CHIEF_SCIENTIST", org, "DFO BIO")
         odf.cruise_header.organization = "DFO BIO"
@@ -845,17 +860,14 @@ def main():
         odf.cruise_header.log_cruise_message("PLATFORM", platform, "LATALANTE")
 
         station_name = odf.event_header.station_name
-        odf.event_header.set_logger_and_config(odf.logger, odf.config)
         odf.event_header.station_name = "AR7W_15"
         odf.event_header.log_event_message("STATION_NAME", station_name, "AR7W_15")
 
         desc = odf.instrument_header.description
-        odf.instrument_header.set_logger_and_config(odf.logger, odf.config)
         odf.instrument_header.log_instrument_message("DESCRIPTION", desc, "RBR Concerto CTD")
         odf.instrument_header.description = "RBR Concerto CTD"
 
         odf.meteo_header = MeteoHeader()
-        odf.meteo_header.set_logger_and_config(odf.logger, odf.config)
         odf.meteo_header.air_temperature = 10.0
         ap = odf.meteo_header.atmospheric_pressure
         odf.meteo_header.log_meteo_message("ATMOSPHERIC_PRESSURE", ap, 1063.1)
@@ -869,7 +881,6 @@ def main():
         odf.meteo_header.set_meteo_comment("This is another test comment")
 
         odf.quality_header = QualityHeader()
-        odf.quality_header.set_logger_and_config(odf.logger, odf.config)
         qd = odf.quality_header.quality_date
         odf.quality_header.log_quality_message("QUALITY_DATE", qd, "01-JUL-2017 10:45:19.00")
         odf.quality_header.quality_date = "01-JUL-2017 10:45:19.00"
@@ -878,7 +889,6 @@ def main():
         odf.quality_header.quality_comments = ["Comment 1", "Comment 2"]
 
         compass_cal_header = CompassCalHeader()
-        compass_cal_header.set_logger_and_config(odf.logger, odf.config)
         compass_cal_fields = [
             "PARAMETER_NAME = PARAMETER_CODE",
             "PARAMETER_CODE = SOG_01",
@@ -891,8 +901,6 @@ def main():
         odf.compass_cal_headers.append(compass_cal_header)
 
         general_cal_header = GeneralCalHeader()
-        general_cal_header.set_logger_and_config(odf.logger, odf.config)
-        general_cal_header.logger = BaseHeader._default_logger
         general_cal_header.parameter_code = "PSAR_01"
         general_cal_header.calibration_type = "Linear"
         general_cal_header.calibration_date = "28-May-2020 00:00:00.00"
@@ -908,14 +916,12 @@ def main():
         odf.general_cal_headers.append(general_cal_header)
 
         poly1 = PolynomialCalHeader()
-        poly1.set_logger_and_config(odf.logger, odf.config)
         poly1.parameter_code = "PRES_01"
         poly1.calibration_date = "11-JUN-1995 05:35:46.82"
         poly1.application_date = "11-JUN-1995 05:35:46.82"
         poly1.number_coefficients = 2
         poly1.coefficients = [0.60000000e01, 0.15000001e00]
         poly2 = PolynomialCalHeader()
-        poly2.set_logger_and_config(odf.logger, odf.config)
         poly2.parameter_code = "TEMP_01"
         poly2.calibration_date = "11-JUN-1995 05:35:46.83"
         poly2.application_date = "11-JUN-1995 05:35:46.83"
@@ -927,7 +933,6 @@ def main():
         odf.polynomial_cal_headers.append(poly2)
 
         history_header = HistoryHeader()
-        history_header.set_logger_and_config(odf.logger, odf.config)
         history_fields = [
             "CREATION_DATE = '01-JUN-2021 05:30:12.00'",
             "PROCESS = First process",
@@ -995,13 +1000,11 @@ def main():
             number_valid=3,
             number_null=0,
         )
-        param1.set_logger_and_config(odf.logger, odf.config)
         odf.parameter_headers.append(param1)
         odf.parameter_headers.append(param2)
         odf.parameter_headers.append(param3)
 
         records = DataRecords()
-        records.set_logger_and_config(odf.logger, odf.config)
         df = pd.DataFrame(
             {
                 "PRES_01": [1.0, 4.0, 7.0],
@@ -1022,13 +1025,10 @@ def main():
             "NUM_CYCLE = 0",
         ]
         odf.record_header.populate_object(record_fields)
-        odf.record_header.set_logger_and_config(odf.logger, odf.config)
 
         # Prior to loading data into an Oracle database, the null values need to be replaced with None values.
         new_df = odf.null2empty(odf.data.data_frame)
         odf.data.data_frame = new_df.copy()
-
-        print(odf.data.data_frame.head())
 
         odf.update_odf()
 
@@ -1065,8 +1065,7 @@ def main():
         my_path = "C:/DFO-MPO/DEV/Data/2001/HUD2001009/ODF/"
 
         odf = OdfHeader()
-        odf.reset_log_list()
-        # print(odf.shared_log_list)
+        odf.reset_history_messages()
 
         # input_file_path = Path(my_path, "sampledata/ctd/" + my_file)
         input_file_path = Path(my_path, my_file)
@@ -1081,7 +1080,7 @@ def main():
 
             odf.event_header.set_event_comment("We had a successful trip!", 1)
 
-            print(odf.shared_log_list)
+            print(odf.shared_history_messages)
 
             odf.update_odf()
 
@@ -1094,7 +1093,6 @@ def main():
 
             if not odf.quality_header:
                 odf.quality_header = QualityHeader()
-                odf.quality_header.set_logger_and_config(odf.logger, odf.config)
                 qd = odf.quality_header.quality_date
                 odf.quality_header.log_quality_message("QUALITY_DATE", qd, "01-JUL-2017 10:45:19.00")
                 odf.quality_header.quality_date = "01-JUL-2017 10:45:19.00"

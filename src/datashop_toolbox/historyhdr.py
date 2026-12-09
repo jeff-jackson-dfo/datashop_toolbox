@@ -24,28 +24,6 @@ class HistoryHeader(ValidatedBase, BaseHeader):
     creation_date: str = Field(default=BaseHeader.SYTM_NULL_VALUE)
     processes: list[str] = Field(default_factory=list)
 
-    def __init__(self, config=None, **data):
-        """Initialize the history header.
-
-        Args:
-            config: Unused; accepted for interface consistency with
-                :class:`~datashop_toolbox.basehdr.BaseHeader`. Call
-                :meth:`set_logger_and_config` to attach a logger and
-                config after construction.
-            **data: Field values used to initialize the Pydantic model.
-        """
-        super().__init__(**data)  # Calls Pydantic's __init__
-
-    def set_logger_and_config(self, logger, config):
-        """Attach a shared logger and config to this header.
-
-        Args:
-            logger: Logger instance to use for this header.
-            config: Logger configuration associated with ``logger``.
-        """
-        self.logger = logger
-        self.config = config
-
     @field_validator("creation_date", mode="before")
     @classmethod
     def validate_creation_date(cls, v):
@@ -83,16 +61,30 @@ class HistoryHeader(ValidatedBase, BaseHeader):
         return [str(item).strip("' ") for item in v]
 
     def log_history_message(self, field: str, old_value: str, new_value: str) -> None:
-        """Log a change made to a history header field.
+        """Record a history-header modification.
 
         Args:
-            field: Name of the field that was changed.
-            old_value: Value of the field before the change.
-            new_value: Value of the field after the change.
+            field:
+                Name of the field that was modified.
+
+            old_value:
+                Previous field value.
+
+            new_value:
+                Replacement field value.
         """
-        message = f'In History Header field {field.upper()} was changed from "{old_value}" to "{new_value}"'
-        # self.logger.info(message)
-        self.shared_log_list.append(message)
+
+        field = field.upper()
+        words = field.split("_")
+        field_string = ""
+        for i, w in enumerate(words):
+            if i > 0:
+                field_string = field_string + "-"
+            field_string = field_string + w.capitalize()
+
+        message = f'In History-Header field {field_string} was changed from "{old_value}" to "{new_value}"'
+
+        self.record_change(message)
 
     def set_process(self, process: str, process_number: int = 0) -> None:
         """Add or replace an entry in ``processes``.
@@ -181,11 +173,14 @@ class HistoryHeader(ValidatedBase, BaseHeader):
 
 
 def main():
-    print()
+    """Demonstrate GeneralCalHeader history tracking."""
+
     history_header = HistoryHeader()
-    history_header.config = BaseHeader._default_config
-    history_header.logger = BaseHeader._default_logger
+
+    BaseHeader.reset_history_messages()
+
     print(history_header.print_object())
+
     history_fields = [
         "CREATION_DATE = '01-jun-2021 00:00:00.00'",
         "PROCESS = First process",
@@ -196,8 +191,10 @@ def main():
     ]
     history_header.populate_object(history_fields)
     print(history_header.print_object())
+
     history_header.log_history_message("process", history_header.processes[1], "Bad Cast")
     history_header.set_process("Bad Cast", 2)
+
     print(history_header.print_object())
 
     history_header.set_process("CONSTANT, RESULT=CRAT_1, VALUE=0.0, TYPE=DOUB, FORMAT=10:6,")
@@ -215,9 +212,8 @@ def main():
 
     print(history_header.print_object())
 
-    for log_entry in BaseHeader.shared_log_list:
-        print(log_entry)
-    print()
+    for entry in BaseHeader.shared_history_messages:
+        print(entry)
 
 
 if __name__ == "__main__":

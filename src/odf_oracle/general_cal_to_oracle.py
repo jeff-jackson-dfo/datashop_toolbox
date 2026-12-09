@@ -62,10 +62,10 @@ def general_cal_to_oracle(odfobj: OdfHeader, connection, infile: str):
             connection.commit()
 
             # Load the General_Cal_Header.Calibration_Equation into Oracle.
-            general_cal_equation_to_oracle(gch, connection, i, infile)
+            general_cal_equation_to_oracle(general_cal_header, connection, 1, infile)
 
             # Load the General_Cal_Header.Calibration_Comments into Oracle.
-            general_cal_comments_to_oracle(gch, connection, 1, infile)
+            general_cal_comments_to_oracle(general_cal_header, connection, 1, infile)
 
             print("General_Cal_Header successfully loaded into Oracle.")
 

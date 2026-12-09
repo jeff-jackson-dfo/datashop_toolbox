@@ -33,6 +33,8 @@ def data_to_oracle(odfobj: OdfHeader, connection, infile: str):
 
         print(parameter_codes)
 
+        sytm_index = []
+
         # Check if there is SYTM column.
         if "SYTM_01" in parameter_codes or "SYTM" in parameter_codes:
             sytm_present = 1
@@ -112,11 +114,8 @@ def data_to_oracle(odfobj: OdfHeader, connection, infile: str):
                 # converted to 'None' strings. Replace the 'None' string with
                 # the Python None value which gets handled correctly by
                 # oracledb where the None string does not.
-                # if data[r, c] == 'None':
-                #     dobj.append((paramcode, sn, r + 1, None, qf, st, inst_id, infile))
-                # else:
-                # If the column after the current column is a QQQQ field then asytm_indexign
-                # load the value from the QQQQ column as the current data value's
+                # If the column after the current column is a QQQQ field then assign
+                # the value from the QQQQ column as the current data value's
                 # quality flag.
                 try:
                     value = float(data.loc[r].iloc[j]) if data.loc[r].iloc[j] is not None else None
@@ -147,5 +146,5 @@ def data_to_oracle(odfobj: OdfHeader, connection, infile: str):
             # Commit the changes to the database.
             connection.commit()
 
-        print(f"The # of data rows for '{infile}' loaded = {len(dobj)}")
+        print(f"The # of data rows for '{infile}' loaded = {nrows}")
         print("Data successfully loaded into Oracle.")

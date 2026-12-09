@@ -4,7 +4,6 @@ import json
 import os
 from datetime import datetime
 from pathlib import Path
-from typing import NoReturn
 
 import netCDF4 as nc
 import pandas as pd
@@ -33,19 +32,7 @@ class NetCdfHeader(OdfHeader):
         super().__init__()
         self._sytm_format = "%d-%b-%Y %H:%M:%S.%f"
 
-    def generate_creation_date(self) -> str:
-        """Generate a creation date in SYTM format.
-
-        Returns:
-            The current date/time, formatted per ``self._sytm_format``,
-            truncated to hundredths of a second and upper-cased.
-        """
-        creation_date = datetime.now().strftime(self._sytm_format)[:-4].upper()
-        return creation_date
-
-    def populate_parameter_headers(
-        self, df: pd.DataFrame, seabird_names: list, long_names: list, units: list
-    ) -> NoReturn:
+    def populate_parameter_headers(self, df: pd.DataFrame, seabird_names: list, long_names: list, units: list) -> None:
         """Populate the parameter headers and the data object.
 
         Maps each DataFrame column to its ODF parameter code (based on
@@ -73,9 +60,10 @@ class NetCdfHeader(OdfHeader):
         parameter_list = list()
         print_formats = dict()
         number_of_rows = df.count().iloc[0]
+        param = ""
         for _idx, column in enumerate(df):
             parameter_header = ParameterHeader()
-            number_null = int(df[column].isnull().sum())
+            number_null = int(df[column].isnull().sum())  # pyright: ignore[reportArgumentType]
             number_valid = int(number_of_rows - number_null)
             if column == "sytm":
                 param = "SYTM"
@@ -132,59 +120,53 @@ class NetCdfHeader(OdfHeader):
             param_code = f"{param}_{pnum:02d}"
 
             # Get the parameter information from the lookup table.
-            parameter_info = lookup_parameter(database='sqlite', parameter=param)
+            parameter_info = lookup_parameter(database="sqlite", parameter=param)
             if param == "SYTM":
-                parameter_header.set_type("SYTM", read_operation=True)
-                parameter_header.set_null_value("17-NOV-1858 00:00:00.00", read_operation=True)
+                parameter_header.type = "SYTM"
+                parameter_header.null_string = "17-NOV-1858 00:00:00.00"
                 min_date = df[column].iloc[0].strip("'")
                 max_date = df[column].iloc[-1].strip("'")
-                parameter_header.set_minimum_value(min_date, read_operation=True)
-                parameter_header.set_maximum_value(max_date, read_operation=True)
-                print_formats[param_code] = parameter_header.get_print_field_width()
+                parameter_header.minimum_value = min_date
+                parameter_header.maximum_value = max_date
+                print_formats[param_code] = parameter_header.print_field_width
             else:
-                parameter_header.set_type("DOUB", read_operation=True)
-                parameter_header.set_null_value("-99.0", read_operation=True)
+                parameter_header.type = "DOUB"
+                parameter_header.null_string = "-99.0"
                 min_value = df[column].min()
                 max_value = df[column].max()
-                parameter_header.set_minimum_value(min_value, read_operation=True)
-                parameter_header.set_maximum_value(max_value, read_operation=True)
+                parameter_header.minimum_value = min_value
+                parameter_header.maximum_value = max_value
                 print_formats[param_code] = (
-                    f"{parameter_header.get_print_field_width()}."
-                    f"{parameter_header.get_print_decimal_places()}"
+                    f"{parameter_header.print_field_width}.{parameter_header.print_decimal_places}"
                 )
 
-            parameter_header.set_name(parameter_info.get("description"), read_operation=True)
-            parameter_header.set_units(parameter_info.get("units"), read_operation=True)
-            parameter_header.set_code(param_code, read_operation=True)
-            parameter_header.set_print_field_width(
-                parameter_info.get("print_field_width"), read_operation=True
-            )
-            parameter_header.set_print_decimal_places(
-                parameter_info.get("print_decimal_places"), read_operation=True
-            )
-            parameter_header.set_angle_of_section("-99.0", read_operation=True)
-            parameter_header.set_magnetic_variation("-99.0", read_operation=True)
-            parameter_header.set_depth("-99.0", read_operation=True)
-            parameter_header.set_number_valid(number_valid, read_operation=True)
-            parameter_header.set_number_null(number_null, read_operation=True)
+            parameter_header.name = parameter_info.get("description")
+            parameter_header.units = parameter_info.get("units")
+            parameter_header.code = param_code
+            parameter_header.print_field_width = parameter_info.get("print_field_width")
+            parameter_header.print_decimal_places = parameter_info.get("print_decimal_places")
+            parameter_header.angle_of_section = -99.0
+            parameter_header.magnetic_variation = -99.0
+            parameter_header.depth = -99.0
+            parameter_header.number_valid = number_valid
+            parameter_header.number_null = number_null
             parameter_list.append(param_code)
 
             # Add the new parameter header to the list.
             self.parameter_headers.append(parameter_header)
 
         # Update the data object.
-        self.data.set_parameter_list(parameter_list)
-        self.data.set_print_formats(print_formats)
+        self.data.parameter_list = parameter_list
+        self.data.print_formats = print_formats
         df = df.set_axis(parameter_list, axis="columns")
-        self.data.set_data_frame(df)
-        return self
+        self.data.data_frame = df
 
-    def main():
+    def main(self):
 
         captured_output = io.StringIO()
 
         with contextlib.redirect_stdout(captured_output):
-            # Generate an empty MTR object.
+            # Generate an empty NetCdfHeader object.
             netcdf = NetCdfHeader()
 
             # operator = input('Enter the name of the operator: ')
@@ -193,92 +175,73 @@ class NetCdfHeader(OdfHeader):
             # Change to the drive's root folder
             os.chdir("\\")
             drive = Path.cwd()
-            pathlist = ["DEV", "pythonProjects", "netcdf", "data"]
-            top_folder = Path.join(drive, *pathlist)
+            pathlist = ["DFO-MPO", "DEV", "pythonProjects", "netcdf", "data"]
+            top_folder = Path.joinpath(drive, *pathlist)
             os.chdir(top_folder)
 
             netcdf_file = "cab054_2024_001.pcnv.nc"
-            netcdf_path = Path.join(top_folder, netcdf_file)
+            netcdf_path = top_folder / netcdf_file
             print(f"\nProcessing NetCDF file: {netcdf_path}\n")
 
             # Read in the NetCDF file.
             ds = nc.Dataset(netcdf_path)
 
             # Update the Cruise Header.
-            netcdf.cruise_header.set_country_institute_code(1805, read_operation=True)
+            netcdf.cruise_header.country_institute_code = 1805
             cruise_year = ds.__dict__["year"]
             cruise_number = f"CAB{cruise_year}054"
-            netcdf.cruise_header.set_cruise_number(cruise_number, read_operation=True)
-            netcdf.cruise_header.set_organization(ds.__dict__["institution"], read_operation=True)
-            netcdf.cruise_header.set_chief_scientist("", read_operation=True)
+            netcdf.cruise_header.cruise_number = cruise_number
+            netcdf.cruise_header.organization = ds.__dict__["institution"]
+            netcdf.cruise_header.chief_scientist = ""
             sdate = ds.__dict__["time_coverage_start"]
-            start_date = (
-                datetime.strptime(sdate, "%Y-%m-%dT%H:%M:%SZ")
-                .strftime(r"%d-%b-%Y %H:%M:%S")
-                .upper()
-                + ".00"
-            )
-            netcdf.cruise_header.set_start_date(start_date, read_operation=True)
+            start_date = datetime.strptime(sdate, "%Y-%m-%dT%H:%M:%SZ").strftime(r"%d-%b-%Y %H:%M:%S").upper() + ".00"
+            netcdf.cruise_header.start_date = start_date
             edate = ds.__dict__["time_coverage_end"]
-            end_date = (
-                datetime.strptime(edate, "%Y-%m-%dT%H:%M:%SZ")
-                .strftime(r"%d-%b-%Y %H:%M:%S")
-                .upper()
-                + ".00"
-            )
-            netcdf.cruise_header.set_end_date(end_date, read_operation=True)
-            netcdf.cruise_header.set_platform(ds.__dict__["platform_name"], read_operation=True)
-            netcdf.cruise_header.set_cruise_description(ds.__dict__["title"], read_operation=True)
+            end_date = datetime.strptime(edate, "%Y-%m-%dT%H:%M:%SZ").strftime(r"%d-%b-%Y %H:%M:%S").upper() + ".00"
+            netcdf.cruise_header.end_date = end_date
+            netcdf.cruise_header.platform = ds.__dict__["platform_name"]
+            netcdf.cruise_header.cruise_description = ds.__dict__["title"]
 
             # Update the Event Header.
-            netcdf.event_header.set_data_type("CTD", read_operation=True)
-            netcdf.event_header.set_event_number(ds.__dict__["comment"], read_operation=True)
-            netcdf.event_header.set_event_qualifier1("1", read_operation=True)
-            netcdf.event_header.set_event_qualifier2("DN", read_operation=True)
+            netcdf.event_header.data_type = "CTD"
+            netcdf.event_header.event_number = ds.__dict__["comment"]
+            netcdf.event_header.event_qualifier1 = "1"
+            netcdf.event_header.event_qualifier2 = "DN"
             cdatetime = netcdf.generate_creation_date()
-            netcdf.event_header.set_creation_date(cdatetime, read_operation=True)
-            netcdf.event_header.set_orig_creation_date(cdatetime, read_operation=True)
+            netcdf.event_header.creation_date = cdatetime
+            netcdf.event_header.orig_creation_date = cdatetime
             sdatetime = ds.__dict__["start_time"]
             start_datetime = (
-                datetime.strptime(sdatetime, "%Y-%m-%dT%H:%M:%S")
-                .strftime(r"%d-%b-%Y %H:%M:%S")
-                .upper()
-                + ".00"
+                datetime.strptime(sdatetime, "%Y-%m-%dT%H:%M:%S").strftime(r"%d-%b-%Y %H:%M:%S").upper() + ".00"
             )
-            netcdf.event_header.set_start_date_time(start_datetime, read_operation=True)
-            netcdf.event_header.set_end_date_time("17-NOV-1858 00:00:00.00", read_operation=True)
-            netcdf.event_header.set_initial_latitude(ds.__dict__["latitude"], read_operation=True)
-            netcdf.event_header.set_initial_longitude(ds.__dict__["longitude"], read_operation=True)
-            # netcdf.event_header.set_end_latitude(lat[-1], read_operation=True)
-            # netcdf.event_header.set_end_longitude(lon[-1], read_operation=True)
-            # netcdf.event_header.set_min_depth(meta['depth'].iloc[0], read_operation=True)
-            # netcdf.event_header.set_max_depth(meta['depth'].iloc[0], read_operation=True)
+            netcdf.event_header.start_date_time = start_datetime
+            netcdf.event_header.end_date_time = "17-NOV-1858 00:00:00.00"
+            netcdf.event_header.initial_latitude = ds.__dict__["latitude"]
+            netcdf.event_header.initial_longitude = ds.__dict__["longitude"]
+            # netcdf.event_header.set_end_latitude(lat[-1]
+            # netcdf.event_header.set_end_longitude(lon[-1]
+            # netcdf.event_header.set_min_depth(meta['depth'].iloc[0]
+            # netcdf.event_header.set_max_depth(meta['depth'].iloc[0]
 
-            # netcdf.event_header.set_sounding(ds.__dict__['sounder_depth'], read_operation=True)
+            # netcdf.event_header.set_sounding(ds.__dict__['sounder_depth']
 
-            # netcdf.event_header.set_event_number(str(meta['vessel_code'].iloc[0]), read_operation=True)
+            # netcdf.event_header.set_event_number(str(meta['vessel_code'].iloc[0])
             interval = ds.__dict__["interval"].split(": ")[-1]
-            netcdf.event_header.set_sampling_interval(interval, read_operation=True)
-            netcdf.event_header.set_station_name(ds.__dict__["station"], read_operation=True)
-            netcdf.event_header.set_event_comments(
-                ds.__dict__["qa_applied"].replace("\n", ". "), read_operation=True
-            )
-            netcdf.event_header.set_event_comments(
-                f"Sample Label Range: {ds.__dict__['stickers']}", read_operation=False
-            )
+            netcdf.event_header.sampling_interval = interval
+            netcdf.event_header.station_name = ds.__dict__["station"]
+            # netcdf.event_header.event_comments = ds.__dict__["qa_applied"].replace("\n", ". ")
+            netcdf.event_header.set_event_comment(f"Sample Label Range: {ds.__dict__['stickers']}")
 
             # Update the Instrument Header.
-            netcdf.instrument_header.set_instrument_type("Sea-Bird", read_operation=True)
-            netcdf.instrument_header.set_model(ds.__dict__["instrument_type"], read_operation=True)
-            netcdf.instrument_header.set_serial_number(
-                ds.__dict__["instrument"], read_operation=True
-            )
-            netcdf.instrument_header.set_description("Profiling CTD", read_operation=True)
+            netcdf.instrument_header.instrument_type = "Sea-Bird"
+            netcdf.instrument_header.model = ds.__dict__["instrument_type"]
+            netcdf.instrument_header.serial_number = ds.__dict__["instrument"]
+            netcdf.instrument_header.description = "Profiling CTD"
 
             # Create a History Header.
             history_header = HistoryHeader()
-            history_header.set_creation_date(netcdf.generate_creation_date(), read_operation=True)
-            history_header.set_process(f"Initial file creation by {operator}", read_operation=True)
+            history_header.creation_date = netcdf.generate_creation_date()
+            history_header.add_process(f"Initial file creation by {operator}")
             # Add processing notes to the history header.
             processing = json.loads(ds.__dict__["processing"])
             process_line = list()
@@ -300,8 +263,10 @@ class NetCdfHeader(OdfHeader):
                         process_line.append(f"\tFile(s) used: {value.strip()}")
                     else:
                         process_line.append(f"\t{key}: {value}")
+
             for process in process_line:
-                history_header.set_process(process, read_operation=True)
+                history_header.add_process(process)
+
             # Append new history header to the history headers list.
             netcdf.history_headers.append(history_header)
 
@@ -350,4 +315,5 @@ class NetCdfHeader(OdfHeader):
 
 
 if __name__ == "__main__":
-    NetCdfHeader.main()
+    netcdfhdr = NetCdfHeader()
+    netcdfhdr.main()

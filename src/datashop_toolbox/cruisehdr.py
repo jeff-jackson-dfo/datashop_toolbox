@@ -40,28 +40,6 @@ class CruiseHeader(ValidatedBase, BaseHeader):
     cruise_name: str = ""
     cruise_description: str = ""
 
-    def __init__(self, config=None, **data):
-        """Initialize the cruise header.
-
-        Args:
-            config: Unused; accepted for interface consistency with
-                :class:`~datashop_toolbox.basehdr.BaseHeader`. Call
-                :meth:`set_logger_and_config` to attach a logger and
-                config after construction.
-            **data: Field values used to initialize the Pydantic model.
-        """
-        super().__init__(**data)  # Calls Pydantic's __init__
-
-    def set_logger_and_config(self, logger, config):
-        """Attach a shared logger and config to this header.
-
-        Args:
-            logger: Logger instance to use for this header.
-            config: Logger configuration associated with ``logger``.
-        """
-        self.logger = logger
-        self.config = config
-
     # --- Validators to handle empty dates
     @field_validator("start_date", "end_date", mode="before")
     @classmethod
@@ -98,25 +76,39 @@ class CruiseHeader(ValidatedBase, BaseHeader):
             return v.strip("' ").strip()
         return v
 
-    def log_cruise_message(self, field: str, old_value, new_value) -> None:
-        """Log a change made to a cruise header field.
+    def log_cruise_message(
+        self,
+        field: str,
+        old_value,
+        new_value,
+    ) -> None:
+        """Record a cruise-header modification.
 
         Args:
-            field: Name of the field that was changed. Matched
-                case-insensitively against ``"COUNTRY_INSTITUTE_CODE"``
-                to decide whether the logged values are quoted.
-            old_value: Value of the field before the change.
-            new_value: Value of the field after the change.
+            field:
+                Name of the field that was modified.
+
+            old_value:
+                Previous field value.
+
+            new_value:
+                Replacement field value.
         """
+
         field = field.upper()
+        words = field.split("_")
+        field_string = ""
+        for i, w in enumerate(words):
+            if i > 0:
+                field_string = field_string + "-"
+            field_string = field_string + w.capitalize()
+
         if field == "COUNTRY_INSTITUTE_CODE":
-            message = f"In Cruise Header field {field} was changed from {old_value} to {new_value}"
+            message = f"In Cruise-Header field {field_string} was changed from {old_value} to {new_value}"
         else:
-            message = (
-                f'In Cruise Header field {field} was changed from "{old_value}" to "{new_value}"'
-            )
-        # self.logger.info(message)
-        self.shared_log_list.append(message)
+            message = f'In Cruise-Header field {field_string} was changed from "{old_value}" to "{new_value}"'
+
+        self.record_change(message)
 
     def populate_object(self, cruise_fields: list[str]):
         """Populate fields from parsed ODF cruise header lines.
@@ -178,28 +170,42 @@ class CruiseHeader(ValidatedBase, BaseHeader):
         return "\n".join(lines)
 
 
-def main():
+def main() -> None:
+    """Demonstrate CruiseHeader history tracking."""
 
     cruise = CruiseHeader()
 
-    cruise.config = BaseHeader._default_config
-    cruise.logger = BaseHeader._default_logger
+    BaseHeader.reset_history_messages()
 
     print(cruise.print_object())
 
-    cruise.log_cruise_message("COUNTRY_INSTITUTE_CODE", cruise.country_institute_code, 1805)
+    cruise.log_cruise_message(
+        "COUNTRY_INSTITUTE_CODE",
+        cruise.country_institute_code,
+        1805,
+    )
     cruise.country_institute_code = 1805
 
-    cruise.log_cruise_message("CHIEF_SCIENTIST", cruise.chief_scientist, "Jeff Jackson")
+    cruise.log_cruise_message(
+        "CHIEF_SCIENTIST",
+        cruise.chief_scientist,
+        "Jeff Jackson",
+    )
     cruise.chief_scientist = "Jeff Jackson"
 
-    cruise.log_cruise_message("organization", cruise.organization, "DFO BIO")
+    cruise.log_cruise_message(
+        "ORGANIZATION",
+        cruise.organization,
+        "DFO BIO",
+    )
     cruise.organization = "DFO BIO"
 
     print(cruise.print_object())
 
-    for log_entry in BaseHeader.shared_log_list:
-        print(log_entry)
+    print("\nHistory Messages:")
+
+    for entry in BaseHeader.shared_history_messages:
+        print(entry)
 
 
 if __name__ == "__main__":

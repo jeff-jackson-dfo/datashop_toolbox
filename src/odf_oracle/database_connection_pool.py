@@ -36,7 +36,7 @@ def get_database_pool():
         configured via :func:`init_session` on each new session.
     """
 
-    load_dotenv(r"C:\Users\JacksonJ\OneDrive - DFO-MPO\Documents\.env")
+    load_dotenv("C:/Users/JacksonJ/Documents/.env")
     username = os.environ.get("ODF_ARCHIVE_USERNAME")
     userpwd = os.environ.get("ODF_ARCHIVE_PASSWORD")
     oracle_host = os.environ.get("ORACLE_HOST")

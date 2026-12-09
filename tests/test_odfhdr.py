@@ -140,7 +140,7 @@ class TestPrintAndWrite:
         sample_odf.add_to_log("In Cruise Header field PLATFORM was changed")
         text = sample_odf.print_object()
         assert "  PROCESS = 'In Cruise Header field PLATFORM was changed'" in text
-        assert BaseHeader.shared_log_list == []
+        assert BaseHeader.shared_history_messages == []
 
     def test_round_trip_is_stable(self, sample_odf, tmp_path):
         first = tmp_path / "first.ODF"
@@ -273,7 +273,7 @@ class TestSmallHelpers:
         odf.add_to_log("two")
         odf.add_log_to_history()
         assert odf.history_headers[0].processes == ["one", "two"]
-        assert BaseHeader.shared_log_list == []
+        assert BaseHeader.shared_history_messages == []
 
     def test_add_to_log_requires_string(self):
         with pytest.raises(AssertionError):
@@ -283,7 +283,7 @@ class TestSmallHelpers:
         odf = OdfHeader()
         odf.log_odf_message("FILE_SPECIFICATION changed")
         odf.log_odf_message("plain message", type="base")
-        assert BaseHeader.shared_log_list == ["In ODF Header field FILE_SPECIFICATION changed", "plain message"]
+        assert BaseHeader.shared_history_messages == ["In ODF Header field FILE_SPECIFICATION changed", "plain message"]
 
     def test_null2empty_replaces_null_value_with_none(self):
         df = pd.DataFrame({"a": [1.0, -999.0, 3.0]})

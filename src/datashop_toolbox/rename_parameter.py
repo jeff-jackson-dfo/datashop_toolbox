@@ -2,6 +2,8 @@ import logging
 
 from datashop_toolbox.odfhdr import OdfHeader
 
+logging.basicConfig(level="INFO", format="%(message)s", handlers=[RichHandler(markup=True)])
+
 
 def rename_parameter(odfobj: OdfHeader, code: str, new_code: str) -> OdfHeader:
     """
@@ -48,14 +50,18 @@ def rename_parameter(odfobj: OdfHeader, code: str, new_code: str) -> OdfHeader:
 
     # Updated the associated OdfHeader object's attributes.
     odfobj.data.parameter_list = parameter_list
-    odfobj.log_odf_message(f'Renamed parameter "{code}" as "{new_code}".', "base")
+    odfobj.log_odf_message(f'The Parameter-Header with code "{code}" has been renamed as "{new_code}".', "base")
 
-    logging.info(f'Renamed parameter [red]"{code}"[/] as [green]"{new_code}"[/].')
+    logging.info("=" * 80)
+    logging.info(f'The Parameter-Header with code "{code}" as been renamed as "{new_code}".')
+    logging.info("=" * 80)
+    print("\n")
 
     return odfobj
 
 
 def main():
+    """Demonstrate rename_parameter functionality and history tracking."""
 
     from pathlib import Path
 

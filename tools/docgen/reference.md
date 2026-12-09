@@ -43,29 +43,15 @@ docstrings are regenerated automatically and are not hand-maintained.
 
 #### `basehdr.py`
 
-**class `LogLevel(enum.StrEnum)`**
-
-Enumeration of the logging levels supported by :class:`LoggerConfig`.
-
-**class `LoggerConfig(BaseModel)`**
-
-Configuration model for logging settings.
-
-| Method | Description |
-|---|---|
-| `configure_logger() -> logging.Logger` | Configure and return a root logger instance. |
-
 **class `BaseHeader`**
 
-Base class providing shared logging + constants for ODF headers.
+Base class providing shared history tracking and logging support.
 
 | Method | Description |
 |---|---|
-| `__init__(config: LoggerConfig \| None = None)` | Initialize the header with a logger configuration. |
-| `log(message: str, level: LogLevel = LogLevel.INFO) -> None` | Log a message with the specified level. |
-| `log_message(message: str) -> None` | Log a message and store it in the shared log list. |
-| `reset_logging() -> None` | Reconfigure logger using the stored config. |
-| *(classmethod)* `reset_log_list(cls) -> None` | Clear the shared log list. |
+| `log(message: str) -> None` | Write a message to the configured logger. |
+| `record_change(message: str) -> None` | Record a modification for later HISTORY_HEADER output. |
+| *(classmethod)* `reset_history_messages(cls) -> None` | Clear all pending history messages. |
 | *(static)* `matches_sytm_format(date_str: str) -> bool` | Check whether a string matches the standard ODF SYTM format. |
 
 #### `validated_base.py`
@@ -107,8 +93,8 @@ Store metadata, headers, and data associated with an ODF file.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the ODF header and its child header objects. |
-| `log_odf_message(message: str, type: str = 'self')` | Log a message for the ODF header. |
+| `__init__(**data)` | Initialize the ODF header. |
+| `log_odf_message(message: str, type: str = 'self') -> None` | Record an ODF-level modification message. |
 | *(field_validator('file_specification'))* `validate_file_specification(cls, v: str) -> str` | Validate that the file specification is not empty. |
 | *(field_validator('compass_cal_headers', 'history_headers', 'parameter_headers'))* `ensure_list_items_are_models(cls, v, field)` | Validate that list items provide an ODF serialization method. |
 | *(field_validator('quality_header', 'meteo_header'))* `check_optional_headers(cls, v, field)` | Validate an optional header object. |
@@ -121,7 +107,7 @@ Store metadata, headers, and data associated with an ODF file.
 | *(static)* `generate_creation_date() -> str` | Generate the current timestamp in ODF history-header format. |
 | `add_history() -> None` | Append a new processing history header. |
 | `add_to_history(history_comment) -> None` | Add a processing comment to the most recent history entry. |
-| `add_log_to_history() -> None` | Add pending shared log messages to processing history. |
+| `add_log_to_history() -> None` | Add pending history messages to processing history. |
 | `add_to_log(message: str) -> None` | Append a message to the shared ODF log. |
 | `get_parameter_codes() -> list` | Return the codes of all parameter headers. |
 | `get_parameter_names() -> list` | Return the names of all parameter headers. |
@@ -139,11 +125,9 @@ A class to represent a Cruise Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the cruise header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('start_date', 'end_date', mode='before'))* `handle_empty_dates(cls, v)` | Replace an empty date string with the ODF SYTM null value. |
 | *(field_validator('*', mode='before'))* `strip_strings(cls, v, info)` | Strip surrounding quotes and whitespace from string fields. |
-| `log_cruise_message(field: str, old_value, new_value) -> None` | Log a change made to a cruise header field. |
+| `log_cruise_message(field: str, old_value, new_value) -> None` | Record a cruise-header modification. |
 | `populate_object(cruise_fields: list[str])` | Populate fields from parsed ODF cruise header lines. |
 | `print_object(file_version: float = 2.0) -> str` | Serialize the cruise header to ODF-formatted text. |
 
@@ -155,11 +139,9 @@ A class to represent an Event Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the event header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('*', mode='before'))* `strip_strings(cls, v)` | Strip surrounding quotes, asterisks, and whitespace from strings. |
 | *(field_validator('initial_latitude', 'initial_longitude', 'end_latitude', 'end_longitude', 'min_depth', 'max_depth', 'sampling_interval', 'sounding', 'depth_off_bottom', mode='before'))* `validate_floats(cls, v, info: ValidationInfo)` | Coerce a numeric field to a native Python float. |
-| `log_event_message(field: str, old_value, new_value) -> None` | Log a change made to an event header field. |
+| `log_event_message(field: str, old_value, new_value) -> None` | Record a event-header modification. |
 | `set_event_comment(event_comment: str, comment_number: int = 0) -> None` | Add or replace an entry in ``event_comments``. |
 | `populate_object(event_fields: list)` | Populate fields from parsed ODF event header lines. |
 | `print_object() -> str` | Serialize the event header to ODF-formatted text. |
@@ -172,11 +154,9 @@ A class to represent a History Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the history header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('creation_date', mode='before'))* `validate_creation_date(cls, v)` | Normalize the creation date to a stripped, upper-case string. |
 | *(field_validator('processes', mode='before'))* `validate_processes(cls, v)` | Normalize the ``processes`` field to a list of stripped strings. |
-| `log_history_message(field: str, old_value: str, new_value: str) -> None` | Log a change made to a history header field. |
+| `log_history_message(field: str, old_value: str, new_value: str) -> None` | Record a history-header modification. |
 | `set_process(process: str, process_number: int = 0) -> None` | Add or replace an entry in ``processes``. |
 | `add_process(process: str) -> None` | Append a processing step to ``processes``. |
 | `find_process(search_string: str) -> list[int]` | Find the indices of processes containing a search string. |
@@ -191,11 +171,9 @@ A class to represent a Quality Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the quality header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('quality_date', mode='before'))* `validate_quality_date(cls, v)` | Normalize and validate the quality date. |
 | *(field_validator('quality_tests', 'quality_comments', mode='before'))* `validate_lists(cls, v)` | Normalize ``quality_tests``/``quality_comments`` to a list of strings. |
-| `log_quality_message(field: str, old_value: str, new_value: str) -> None` | Log a change made to a quality header field. |
+| `log_quality_message(field: str, old_value: str, new_value: str) -> None` | Record a quality-header modification. |
 | `set_quality_test(quality_test: str, test_number: int = 0) -> None` | Add or replace an entry in ``quality_tests``. |
 | `add_quality_test(quality_test: str) -> None` | Append a quality-control test description to ``quality_tests``. |
 | `set_quality_comment(quality_comment: str, comment_number: int = 0) -> None` | Add or replace an entry in ``quality_comments``. |
@@ -213,10 +191,8 @@ A class to represent a Parameter Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the parameter header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('*', mode='before'))* `strip_strings(cls, v)` | Strip surrounding quotes and whitespace from string fields. |
-| `log_parameter_message(field: str, old_value: str, new_value: str) -> None` | Log a change made to a parameter header field. |
+| `log_parameter_message(field: str, old_value: str, new_value: str) -> None` | Record a parameter-header modification. |
 | *(static)* `is_float_and_int(value) -> bool` | Check whether a value represents a whole-number float. |
 | `populate_object(parameter_fields: list) -> 'ParameterHeader'` | Populate fields from parsed ODF parameter header lines. |
 | `print_object(file_version: float = 2.0) -> str` | Serialize the parameter header to ODF-formatted text. |
@@ -229,10 +205,8 @@ A class to represent an Instrument Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the instrument header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('*', mode='before'))* `strip_strings(cls, v)` | Strip surrounding quotes and whitespace from string fields. |
-| `log_instrument_message(field: str, old_value: str, new_value: str) -> None` | Log a change made to an instrument header field. |
+| `log_instrument_message(field: str, old_value: str, new_value: str) -> None` | Record a instrument-header modification. |
 | `populate_object(instrument_fields: list)` | Populate fields from parsed ODF instrument header lines. |
 | `print_object() -> str` | Serialize the instrument header to ODF-formatted text. |
 
@@ -244,10 +218,8 @@ A class to represent a Record Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the record header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('num_calibration', 'num_swing', 'num_history', 'num_cycle', 'num_param', mode='before'))* `validate_ints(cls, v)` | Coerce a count field to a native Python int. |
-| `log_record_message(field: str, old_value: Any, new_value: Any) -> None` | Log a change made to a record header field. |
+| `log_record_message(field: str, old_value: Any, new_value: Any) -> None` | Record a record-header modification. |
 | `populate_object(record_fields: list) -> 'RecordHeader'` | Populate fields from parsed ODF record header lines. |
 | `print_object() -> str` | Serialize the record header to ODF-formatted text. |
 
@@ -277,13 +249,11 @@ A class to represent a Polynomial Calibration Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the polynomial calibration header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('parameter_code', mode='before'))* `strip_param_code(cls, v)` | Strip surrounding quotes and whitespace from the parameter code. |
 | *(field_validator('calibration_date', 'application_date', mode='before'))* `validate_dates(cls, v)` | Validate and normalize a calibration or application date. |
 | *(field_validator('number_coefficients', mode='before'))* `validate_num_coeffs(cls, v)` | Coerce ``number_coefficients`` to a native Python int. |
 | *(field_validator('coefficients', mode='before'))* `validate_coefficients(cls, v)` | Normalize ``coefficients`` to a list of floats. |
-| `log_poly_message(field: str, old_value, new_value) -> None` | Log a change made to a polynomial calibration header field. |
+| `log_poly_message(field: str, old_value, new_value) -> None` | Record a polynomial-cal-header modification. |
 | `set_coefficient(coefficient: float, coefficient_number: int = 0) -> None` | Add or replace a coefficient and update ``number_coefficients``. |
 | `populate_object(polynomial_cal_fields: list) -> 'PolynomialCalHeader'` | Populate fields from parsed ODF polynomial calibration header lines. |
 | `print_object() -> str` | Serialize the polynomial calibration header to ODF-formatted text. |
@@ -296,8 +266,6 @@ A class to represent a General Cal Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the general calibration header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('parameter_code', mode='before'))* `strip_param_code(cls, v)` | Normalize the parameter code to a stripped, upper-case string. |
 | *(field_validator('calibration_type', mode='before'))* `strip_cal_type(cls, v)` | Strip surrounding quotes and whitespace from the calibration type. |
 | *(field_validator('calibration_date', 'application_date', mode='before'))* `validate_dates(cls, v)` | Validate and normalize a calibration or application date. |
@@ -305,7 +273,7 @@ A class to represent a General Cal Header in an ODF object.
 | *(field_validator('coefficients', mode='before'))* `validate_coefficients(cls, v)` | Normalize ``coefficients`` to a list of floats. |
 | *(field_validator('calibration_equation', mode='before'))* `strip_cal_eqn(cls, v)` | Strip surrounding quotes and whitespace from the calibration equation. |
 | *(field_validator('calibration_comments', mode='before'))* `validate_comments(cls, v)` | Normalize ``calibration_comments`` to a list of stripped strings. |
-| `log_general_message(field: str, old_value, new_value) -> None` | Log a change made to a general calibration header field. |
+| `log_general_message(field: str, old_value, new_value) -> None` | Record a general-cal-header modification. |
 | `set_coefficient(general_coefficient: float, general_coefficient_number: int = 0) -> None` | Add or replace a coefficient and update ``number_coefficients``. |
 | `set_calibration_comment(calibration_comment: str, comment_number: int = 0) -> None` | Add or replace an entry in ``calibration_comments``. |
 | `add_calibration_comment(calibration_comment: str) -> None` | Append a comment to ``calibration_comments``. |
@@ -339,10 +307,8 @@ A class to represent a Meteo Header in an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the meteo header. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this header. |
 | *(field_validator('meteo_comments', mode='before'))* `validate_comments(cls, v)` | Normalize ``meteo_comments`` to a list of stripped strings. |
-| `log_meteo_message(field: str, old_value, new_value) -> None` | Log a change made to a meteo header field. |
+| `log_meteo_message(field: str, old_value, new_value) -> None` | Record a meteo-header modification. |
 | `set_meteo_comment(meteo_comment: str, comment_number: int = 0) -> None` | Add or replace an entry in ``meteo_comments``. |
 | `add_meteo_comment(meteo_comment: str) -> None` | Append a comment to ``meteo_comments``. |
 | `populate_object(meteo_fields: list) -> 'MeteoHeader'` | Populate fields from parsed ODF meteo header lines. |
@@ -394,8 +360,7 @@ NetCdfHeader Class: subclass of OdfHeader.
 | Method | Description |
 |---|---|
 | `__init__()` | Method that initializes an NetCdf class object. |
-| `generate_creation_date() -> str` | Generate a creation date in SYTM format. |
-| `populate_parameter_headers(df: pd.DataFrame, seabird_names: list, long_names: list, units: list) -> NoReturn` | Populate the parameter headers and the data object. |
+| `populate_parameter_headers(df: pd.DataFrame, seabird_names: list, long_names: list, units: list) -> None` | Populate the parameter headers and the data object. |
 | `main()` |  |
 
 #### `odf_to_exchange_format.py`
@@ -1006,6 +971,12 @@ odf_to_bufr.py
 | `_oxygen_rows(df, params)` | Build (depth_m, pressure_Pa, dissolved_oxygen_umol_per_kg, |
 | `build_bufr_json(odf: OdfHeader, originating_centre: int, agency_code: int) -> list` |  |
 | `odf_to_bufr(odf_path: Path, output_path: Path \| None = None, originating_centre: int = DEFAULT_ORIGINATING_CENTRE, agency_code: int = DEFAULT_AGENCY_CODE, verify: bool = True) -> Path` |  |
+
+#### `rename_parameter.py`
+
+| Function | Description |
+|---|---|
+| `rename_parameter(odfobj: OdfHeader, code: str, new_code: str) -> OdfHeader` | Rename a parameter in the input OdfHeader object. |
 
 #### `run_gtspp.py`
 

@@ -80,7 +80,7 @@ class TestBaseHeaderLogging:
     def test_log_message_appends_to_shared_list(self):
         BaseHeader().log_message("first")
         BaseHeader().log_message("second")
-        assert BaseHeader.shared_log_list == ["first", "second"]
+        assert BaseHeader.shared_history_messages == ["first", "second"]
 
     def test_shared_list_is_shared_across_subclasses(self):
         class A(BaseHeader):
@@ -91,12 +91,12 @@ class TestBaseHeaderLogging:
 
         A().log_message("from a")
         B().log_message("from b")
-        assert A.shared_log_list == B.shared_log_list == ["from a", "from b"]
+        assert A.shared_history_messages == B.shared_history_messages == ["from a", "from b"]
 
-    def test_reset_log_list(self):
+    def test_reset_history_messages(self):
         BaseHeader().log_message("x")
-        BaseHeader.reset_log_list()
-        assert BaseHeader.shared_log_list == []
+        BaseHeader.reset_history_messages()
+        assert BaseHeader.shared_history_messages == []
 
     @pytest.mark.parametrize(
         ("level", "method"),

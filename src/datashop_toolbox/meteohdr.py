@@ -36,28 +36,6 @@ class MeteoHeader(ValidatedBase, BaseHeader):
     ice_thickness: float = Field(default=BaseHeader.NULL_VALUE)
     meteo_comments: list[str] = Field(default_factory=list)
 
-    def __init__(self, config=None, **data):
-        """Initialize the meteo header.
-
-        Args:
-            config: Unused; accepted for interface consistency with
-                :class:`~datashop_toolbox.basehdr.BaseHeader`. Call
-                :meth:`set_logger_and_config` to attach a logger and
-                config after construction.
-            **data: Field values used to initialize the Pydantic model.
-        """
-        super().__init__(**data)  # Calls Pydantic's __init__
-
-    def set_logger_and_config(self, logger, config):
-        """Attach a shared logger and config to this header.
-
-        Args:
-            logger: Logger instance to use for this header.
-            config: Logger configuration associated with ``logger``.
-        """
-        self.logger = logger
-        self.config = config
-
     @field_validator("meteo_comments", mode="before")
     @classmethod
     def validate_comments(cls, v):
@@ -79,22 +57,33 @@ class MeteoHeader(ValidatedBase, BaseHeader):
         return [check_string(item) for item in v]
 
     def log_meteo_message(self, field: str, old_value, new_value) -> None:
-        """Log a change made to a meteo header field.
+        """Record a meteo-header modification.
 
         Args:
-            field: Name of the field that was changed.
-            old_value: Value of the field before the change.
-            new_value: Value of the field after the change.
+            field:
+                Name of the field that was modified.
 
-        Raises:
-            AssertionError: If ``field`` is not a string.
+            old_value:
+                Previous field value.
+
+            new_value:
+                Replacement field value.
         """
-        assert isinstance(field, str), "Input argument 'field' must be a string."
-        message = (
-            f"In Meteo Header field {field.upper()} was changed from '{old_value}' to '{new_value}'"
-        )
-        # self.logger.info(message)
-        self.shared_log_list.append(message)
+
+        field = field.upper()
+        words = field.split("_")
+        field_string = ""
+        for i, w in enumerate(words):
+            if i > 0:
+                field_string = field_string + "-"
+            field_string = field_string + w.capitalize()
+
+        if field == "METEO_COMMENTS":
+            message = f'In Meteo-Header field {field_string} was changed from "{old_value}" to "{new_value}"'
+        else:
+            message = f"In Meteo-Header field {field_string} was changed from {old_value} to {new_value}"
+
+        self.record_change(message)
 
     def set_meteo_comment(self, meteo_comment: str, comment_number: int = 0) -> None:
         """Add or replace an entry in ``meteo_comments``.
@@ -173,19 +162,18 @@ class MeteoHeader(ValidatedBase, BaseHeader):
         """
         lines = [
             "METEO_HEADER",
-            f"  AIR_TEMPERATURE = " \
+            f"  AIR_TEMPERATURE = "
             f"{self.air_temperature if self.air_temperature == BaseHeader.NULL_VALUE else f'{self.air_temperature:.1f}'}",  # noqa: E501
-            f"  ATMOSPHERIC_PRESSURE = " \
+            f"  ATMOSPHERIC_PRESSURE = "
             f"{self.atmospheric_pressure if self.atmospheric_pressure == BaseHeader.NULL_VALUE else f'{self.atmospheric_pressure:.1f}'}",  # noqa: E501
-            f"  WIND_SPEED = " \
+            f"  WIND_SPEED = "
             f"{self.wind_speed if self.wind_speed == BaseHeader.NULL_VALUE else f'{self.wind_speed:.1f}'}",
-            f"  WIND_DIRECTION = " \
+            f"  WIND_DIRECTION = "
             f"{self.wind_direction if self.wind_direction == BaseHeader.NULL_VALUE else f'{self.wind_direction:.1f}'}",
-            f"  SEA_STATE = " \
-            f"{self.sea_state if self.sea_state == BaseHeader.NULL_VALUE else f'{self.sea_state:.0f}'}",
-            f"  CLOUD_COVER = " \
+            f"  SEA_STATE = {self.sea_state if self.sea_state == BaseHeader.NULL_VALUE else f'{self.sea_state:.0f}'}",
+            f"  CLOUD_COVER = "
             f"{self.cloud_cover if self.cloud_cover == BaseHeader.NULL_VALUE else f'{self.cloud_cover:.0f}'}",
-            f"  ICE_THICKNESS = " \
+            f"  ICE_THICKNESS = "
             f"{self.ice_thickness if self.ice_thickness == BaseHeader.NULL_VALUE else f'{self.ice_thickness:.3f}'}",
         ]
         if self.meteo_comments:
@@ -232,9 +220,7 @@ class MeteoHeader(ValidatedBase, BaseHeader):
             AssertionError: If ``cloud_cover_percentage`` is not a
                 float.
         """
-        assert isinstance(cloud_cover_percentage, float), (
-            "Input argument 'cloud_cover_percentage' must be a float."
-        )
+        assert isinstance(cloud_cover_percentage, float), "Input argument 'cloud_cover_percentage' must be a float."
         if cloud_cover_percentage < 0.0:
             return int(BaseHeader.NULL_VALUE)
         elif cloud_cover_percentage == 0.0:
@@ -273,9 +259,7 @@ class MeteoHeader(ValidatedBase, BaseHeader):
         Raises:
             AssertionError: If ``wave_height_meters`` is not a float.
         """
-        assert isinstance(wave_height_meters, float), (
-            "Input argument 'wave_height_meters' must be a float."
-        )
+        assert isinstance(wave_height_meters, float), "Input argument 'wave_height_meters' must be a float."
         if wave_height_meters < 0.0:
             return int(BaseHeader.NULL_VALUE)
         elif wave_height_meters == 0.0:
@@ -301,12 +285,14 @@ class MeteoHeader(ValidatedBase, BaseHeader):
 
 
 def main():
+    """Demonstrate MeteoHeader history tracking."""
 
     meteo_header = MeteoHeader()
-    meteo_header.config = BaseHeader._default_config
-    meteo_header.logger = BaseHeader._default_logger
+
+    BaseHeader.reset_history_messages()
 
     print(meteo_header.print_object())
+
     meteo_header.air_temperature = 10.0
     meteo_header.atmospheric_pressure = 1000.0
     meteo_header.wind_speed = meteo_header.wind_speed_knots_to_ms(50.0)
@@ -316,13 +302,17 @@ def main():
     meteo_header.ice_thickness = 0.5
     meteo_header.set_meteo_comment("This is a test comment")
     meteo_header.set_meteo_comment("This is another test comment")
+
     print(meteo_header.print_object())
+
     mc = meteo_header.meteo_comments[0]
-    meteo_header.log_meteo_message("meteo_comments, comment 1", mc, "Replace comment one")
-    meteo_header.set_meteo_comment("Replace comment one", 1)
+    meteo_header.log_meteo_message("meteo_comments", mc, "Bad weather")
+    meteo_header.set_meteo_comment("Bad weather", 1)
+
     print(meteo_header.print_object())
-    for log_entry in BaseHeader.shared_log_list:
-        print(log_entry)
+
+    for entry in BaseHeader.shared_history_messages:
+        print(entry)
 
 
 if __name__ == "__main__":

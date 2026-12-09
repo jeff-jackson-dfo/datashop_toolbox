@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -16,5 +17,5 @@ odf_to_oracle(
     password=userpwd,
     oracle_host=oracle_host,
     oracle_service_name=oracle_service_name,
-    mypath="C:\\DFO-MPO\\DEV\\LOAD_TO_ODF_ARCHIVE\\",
+    mypath=Path("C:/DFO-MPO/DEV/LOAD_TO_ODF_ARCHIVE/"),
 )

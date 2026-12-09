@@ -99,7 +99,7 @@ class TestCruiseHeader:
         header = CruiseHeader()
         header.log_cruise_message("platform", "A", "B")
         header.log_cruise_message("country_institute_code", 1, 2)
-        assert BaseHeader.shared_log_list == [
+        assert BaseHeader.shared_history_messages == [
             'In Cruise Header field PLATFORM was changed from "A" to "B"',
             "In Cruise Header field COUNTRY_INSTITUTE_CODE was changed from 1 to 2",
         ]
@@ -222,7 +222,7 @@ class TestEventHeader:
         header = EventHeader()
         header.log_event_message("station_name", "A", "B")
         header.log_event_message("sounding", 1.0, 2.0)
-        assert BaseHeader.shared_log_list == [
+        assert BaseHeader.shared_history_messages == [
             'In Event Header field STATION_NAME was changed from "A" to "B"',
             "In Event Header field SOUNDING was changed from 1.0 to 2.0",
         ]
@@ -234,7 +234,7 @@ class TestEventHeader:
         header.logger = MagicMock()
         header.log_event_message("event_comments", [], ["x"])
         header.logger.info.assert_called_once()
-        assert BaseHeader.shared_log_list == []
+        assert BaseHeader.shared_history_messages == []
 
 
 # ---------------------------------------------------------------------------
@@ -300,7 +300,7 @@ class TestHistoryHeader:
 
     def test_log_history_message(self):
         HistoryHeader().log_history_message("process", "old", "new")
-        assert BaseHeader.shared_log_list == ['In History Header field PROCESS was changed from "old" to "new"']
+        assert BaseHeader.shared_history_messages == ['In History Header field PROCESS was changed from "old" to "new"']
 
 
 # ---------------------------------------------------------------------------
@@ -391,7 +391,9 @@ class TestQualityHeader:
 
     def test_log_quality_message(self):
         QualityHeader().log_quality_message("quality_date", "a", "b")
-        assert BaseHeader.shared_log_list == ["In Quality Header field QUALITY_DATE was changed from 'a' to 'b'"]
+        assert BaseHeader.shared_history_messages == [
+            "In Quality Header field QUALITY_DATE was changed from 'a' to 'b'"
+        ]
 
 
 # ---------------------------------------------------------------------------
@@ -436,7 +438,7 @@ class TestRecordHeader:
 
     def test_log_record_message(self):
         RecordHeader().log_record_message("num_param", 5, 17)
-        assert BaseHeader.shared_log_list == ["In Record Header field NUM_PARAM was changed from 5 to 17"]
+        assert BaseHeader.shared_history_messages == ["In Record Header field NUM_PARAM was changed from 5 to 17"]
 
     def test_log_record_message_requires_string_field(self):
         with pytest.raises(AssertionError):
@@ -477,7 +479,7 @@ class TestInstrumentHeader:
 
     def test_log_instrument_message_quotes_empty_old_value(self):
         InstrumentHeader().log_instrument_message("model", "", "SBE9")
-        assert BaseHeader.shared_log_list == ["In Instrument Header field MODEL was changed from '' to 'SBE9'"]
+        assert BaseHeader.shared_history_messages == ["In Instrument Header field MODEL was changed from '' to 'SBE9'"]
 
 
 # ---------------------------------------------------------------------------
@@ -569,4 +571,6 @@ class TestGeneralCalHeader:
 
     def test_log_general_message(self):
         GeneralCalHeader().log_general_message("parameter_code", "a", "b")
-        assert BaseHeader.shared_log_list == ["In General Cal Header field PARAMETER_CODE was changed from 'a' to 'b'"]
+        assert BaseHeader.shared_history_messages == [
+            "In General Cal Header field PARAMETER_CODE was changed from 'a' to 'b'"
+        ]

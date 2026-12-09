@@ -31,31 +31,7 @@ class RecordHeader(ValidatedBase, BaseHeader):
     num_cycle: int = Field(default=0)
     num_param: int = Field(default=0)
 
-    def __init__(self, config=None, **data):
-        """Initialize the record header.
-
-        Args:
-            config: Unused; accepted for interface consistency with
-                :class:`~datashop_toolbox.basehdr.BaseHeader`. Call
-                :meth:`set_logger_and_config` to attach a logger and
-                config after construction.
-            **data: Field values used to initialize the Pydantic model.
-        """
-        super().__init__(**data)  # Calls Pydantic's __init__
-
-    def set_logger_and_config(self, logger, config):
-        """Attach a shared logger and config to this header.
-
-        Args:
-            logger: Logger instance to use for this header.
-            config: Logger configuration associated with ``logger``.
-        """
-        self.logger = logger
-        self.config = config
-
-    @field_validator(
-        "num_calibration", "num_swing", "num_history", "num_cycle", "num_param", mode="before"
-    )
+    @field_validator("num_calibration", "num_swing", "num_history", "num_cycle", "num_param", mode="before")
     @classmethod
     def validate_ints(cls, v):
         """Coerce a count field to a native Python int.
@@ -77,22 +53,30 @@ class RecordHeader(ValidatedBase, BaseHeader):
         return int(v)
 
     def log_record_message(self, field: str, old_value: Any, new_value: Any) -> None:
-        """Log a change made to a record header field.
+        """Record a record-header modification.
 
         Args:
-            field: Name of the field that was changed.
-            old_value: Value of the field before the change.
-            new_value: Value of the field after the change.
+            field:
+                Name of the field that was modified.
 
-        Raises:
-            AssertionError: If ``field`` is not a string.
+            old_value:
+                Previous field value.
+
+            new_value:
+                Replacement field value.
         """
-        assert isinstance(field, str), "Input argument 'field' must be a string."
-        message = (
-            f"In Record Header field {field.upper()} was changed from {old_value} to {new_value}"
-        )
-        # self.logger.info(message)
-        self.shared_log_list.append(message)
+
+        field = field.upper()
+        words = field.split("_")
+        field_string = ""
+        for i, w in enumerate(words):
+            if i > 0:
+                field_string = field_string + "-"
+            field_string = field_string + w.capitalize()
+
+        message = f"In Record-Header field {field_string} was changed from {old_value} to {new_value}"
+
+        self.record_change(message)
 
     def populate_object(self, record_fields: list) -> "RecordHeader":
         """Populate fields from parsed ODF record header lines.
@@ -146,11 +130,14 @@ class RecordHeader(ValidatedBase, BaseHeader):
 
 
 def main():
+    """Demonstrate RecordHeader functionality and history tracking."""
+
+    BaseHeader.reset_history_messages()
+
     record_header = RecordHeader()
-    record_header.config = BaseHeader._default_config
-    record_header.logger = BaseHeader._default_logger
 
     print(record_header.print_object())
+
     record_fields = [
         "NUM_CALIBRATION = 1",
         "NUM_HISTORY = 3",
@@ -160,11 +147,15 @@ def main():
     ]
     record_header.populate_object(record_fields)
     print(record_header.print_object())
+
     record_header.log_record_message("num_param", record_header.num_param, 17)
     record_header.num_param = 17
     print(record_header.print_object())
-    for log_entry in BaseHeader.shared_log_list:
-        print(log_entry)
+
+    print("\nHistory Messages:")
+
+    for entry in BaseHeader.shared_history_messages:
+        print(entry)
 
 
 if __name__ == "__main__":

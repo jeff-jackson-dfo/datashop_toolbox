@@ -1,11 +1,10 @@
 from datetime import datetime
 from pathlib import Path
-from typing import ClassVar, NoReturn
+from typing import ClassVar
 
 import numpy as np
 import pandas as pd
 
-from datashop_toolbox import odfutils
 from datashop_toolbox.basehdr import BaseHeader
 from datashop_toolbox.cruisehdr import CruiseHeader
 from datashop_toolbox.eventhdr import EventHeader
@@ -32,7 +31,7 @@ class MultinetHeader(OdfHeader):
     date_format: ClassVar[str] = r"%Y-%m-%d"
     time_format: ClassVar[str] = r"%H:%M:%S"
 
-    def __init__(self, calibrations=None) -> NoReturn:
+    def __init__(self, calibrations=None) -> None:
         """Initialize the multinet header.
 
         Args:
@@ -48,7 +47,7 @@ class MultinetHeader(OdfHeader):
         return self._calibrations
 
     @calibrations.setter
-    def calibrations(self, cals: dict) -> NoReturn:
+    def calibrations(self, cals: dict) -> None:
         self._calibrations = cals
 
     def get_date_format(self) -> str:
@@ -76,8 +75,11 @@ class MultinetHeader(OdfHeader):
         Returns:
             The combined date/time of the first row.
         """
-        start_date = datetime.strptime(df["date"].iloc[0], MultinetHeader.date_format)
-        start_time = datetime.strptime(df["time"].iloc[0], MultinetHeader.time_format).time()
+
+        start_date_str = str(df.at[df.index[0], "date"])
+        start_time_str = str(df.at[df.index[0], "time"])
+        start_date = datetime.strptime(start_date_str, MultinetHeader.date_format)
+        start_time = datetime.strptime(start_time_str, MultinetHeader.time_format).time()
         start_date_time = datetime.combine(start_date, start_time)
         return start_date_time
 
@@ -90,8 +92,10 @@ class MultinetHeader(OdfHeader):
         Returns:
             The combined date/time of the last row.
         """
-        end_date = datetime.strptime(df["date"].iloc[-1], MultinetHeader.date_format)
-        end_time = datetime.strptime(df["time"].iloc[-1], MultinetHeader.time_format).time()
+        end_date_str = str(df.at[df.index[-1], "date"])
+        end_time_str = str(df.at[df.index[-1], "time"])
+        end_date = datetime.strptime(end_date_str, MultinetHeader.date_format)
+        end_time = datetime.strptime(end_time_str, MultinetHeader.time_format).time()
         end_date_time = datetime.combine(end_date, end_time)
         return end_date_time
 
@@ -105,11 +109,15 @@ class MultinetHeader(OdfHeader):
             The interval, in whole seconds, between the first and
             second rows.
         """
-        date1 = datetime.strptime(df["date"].iloc[0], MultinetHeader.date_format)
-        time1 = datetime.strptime(df["time"].iloc[0], MultinetHeader.time_format).time()
+        date1_str = str(df.at[df.index[-1], "date"])
+        time1_str = str(df.at[df.index[-1], "time"])
+        date1 = datetime.strptime(date1_str, MultinetHeader.date_format)
+        time1 = datetime.strptime(time1_str, MultinetHeader.time_format).time()
         datetime1 = datetime.combine(date1, time1)
-        date2 = datetime.strptime(df["date"].iloc[1], MultinetHeader.date_format)
-        time2 = datetime.strptime(df["time"].iloc[1], MultinetHeader.time_format).time()
+        date2_str = str(df.at[df.iloc[1], "date"])
+        time2_str = str(df.at[df.iloc[1], "time"])
+        date2 = datetime.strptime(date2_str, MultinetHeader.date_format)
+        time2 = datetime.strptime(time2_str, MultinetHeader.time_format).time()
         datetime2 = datetime.combine(date2, time2)
         time_interval = datetime2 - datetime1
         time_interval = time_interval.seconds
@@ -126,22 +134,14 @@ class MultinetHeader(OdfHeader):
             columns) replaced by a single quoted ``sytm`` column in
             ODF SYTM format.
         """
-        df["dates"] = df["date"].apply(
-            lambda x: datetime.strptime(x, MultinetHeader.date_format).date()
-        )
+        df["dates"] = df["date"].apply(lambda x: datetime.strptime(x, MultinetHeader.date_format).date())
         df["dates"] = df["dates"].astype("string")
-        df["times"] = df["time"].apply(
-            lambda x: datetime.strptime(x, MultinetHeader.time_format).time()
-        )
+        df["times"] = df["time"].apply(lambda x: datetime.strptime(x, MultinetHeader.time_format).time())
         df["times"] = df["times"].astype("string")
         df["datetimes"] = df["dates"] + " " + df["times"]
         df = df.drop(columns=["date", "time", "dates", "times"], axis=1)
         df["datetimes"] = pd.to_datetime(df["datetimes"])
-        df["sytm"] = (
-            df["datetimes"]
-            .apply(lambda x: datetime.strftime(x, BaseHeader.SYTM_FORMAT))
-            .str.upper()
-        )
+        df["sytm"] = df["datetimes"].apply(lambda x: datetime.strftime(x, BaseHeader.SYTM_FORMAT)).str.upper()
         df = df.drop("datetimes", axis=1)
         df["sytm"] = df["sytm"].str[:-4]
         df["sytm"] = df["sytm"].apply(lambda x: "'" + str(x) + "'")
@@ -201,6 +201,7 @@ class MultinetHeader(OdfHeader):
             datetime_str = ""
 
             # Check the date format.
+            meta_date_format = ""
             if MultinetHeader.check_datetime_format(df["date"][i], r"%d/%m/%Y"):
                 meta_date_format = r"%d/%m/%Y"
             elif MultinetHeader.check_datetime_format(df["date"][i], "%d-%m-%Y"):
@@ -218,13 +219,9 @@ class MultinetHeader(OdfHeader):
 
         # Check if the date and time columns are in the correct format.
         if not self.check_datetime_format(df["date"].iloc[0], MultinetHeader.date_format):
-            raise ValueError(
-                f"Date format is incorrect. Expected format: {MultinetHeader.date_format}"
-            )
+            raise ValueError(f"Date format is incorrect. Expected format: {MultinetHeader.date_format}")
         if not self.check_datetime_format(df["time"].iloc[0], MultinetHeader.time_format):
-            raise ValueError(
-                f"Time format is incorrect. Expected format: {MultinetHeader.time_format}"
-            )
+            raise ValueError(f"Time format is incorrect. Expected format: {MultinetHeader.time_format}")
 
         # Convert the date and time columns to datetime objects.
         df["date"] = pd.to_datetime(df["date"], format=MultinetHeader.date_format)
@@ -329,7 +326,7 @@ class MultinetHeader(OdfHeader):
                 eval(s)
         return cal
 
-    def extract_calibrations(self, header_lines) -> NoReturn:
+    def extract_calibrations(self, header_lines) -> None:
         """Parse temperature/conductivity/pressure/volume calibrations.
 
         Scans ``header_lines`` for the ``"Temperature [°C]"``,
@@ -415,9 +412,7 @@ class MultinetHeader(OdfHeader):
         return temp_celsius
 
     @staticmethod
-    def compute_pressure(
-        pressure_raw: pd.Series, pressure_temp_raw: pd.Series, pcal: list
-    ) -> float:
+    def compute_pressure(pressure_raw: pd.Series, pressure_temp_raw: pd.Series, pcal: list) -> float:
         """
         Computes the pressure in dbar by applying a calibration equation to the raw pressure values.
 
@@ -455,11 +450,9 @@ class MultinetHeader(OdfHeader):
         """
         if vcal >= 0.25:
             x = 1
-            volume_m3 = x * volume_raw
         else:
             x = 0.1
-            volume_m3 = x * volume_raw
-        return volume_m3
+        return x * volume_raw
 
     @staticmethod
     def compute_flow(flow_raw: pd.Series) -> float:
@@ -520,9 +513,7 @@ class MultinetHeader(OdfHeader):
         self.odf_header.cruise_header.start_date = "26-MAY-2025 10:00:00.00"
         self.odf_header.cruise_header.end_date = "27-MAY-2025 16:00:00.00"
 
-        self.odf_header.cruise_header.institution = (
-            "GEOMAR Helmholtz Centre for Ocean Research Kiel"
-        )
+        self.odf_header.cruise_header.institution = "GEOMAR Helmholtz Centre for Ocean Research Kiel"
 
         self.odf_header.cruise_header.cruise_code = df["cruise"].iloc[0]
         self.odf_header.event_header = EventHeader()
@@ -533,9 +524,7 @@ class MultinetHeader(OdfHeader):
         self.data.odf_header.station_code = df["station"].iloc[0]
         self.data.odf_header.latitude = df["latitude"].iloc[0]
         self.data.odf_header.longitude = df["longitude"].iloc[0]
-        self.data.odf_header.geolocation = odfutils.get_geolocation(
-            df["latitude"].iloc[0], df["longitude"].iloc[0]
-        )
+        self.data.odf_header.geolocation = odfutils.get_geolocation(df["latitude"].iloc[0], df["longitude"].iloc[0])
         return self
 
     def populate_parameter_headers(self, df: pd.DataFrame):
@@ -646,6 +635,7 @@ class MultinetHeader(OdfHeader):
         multinet = MultinetHeader()
         headers, columns, data = multinet.read_tab_delimited_file(file_path)
 
+        df = pd.DataFrame
         if headers is not None and data is not None:
             df = pd.DataFrame(data)
             column_names = []
@@ -666,21 +656,15 @@ class MultinetHeader(OdfHeader):
 
                 pressure_raw = df["pressure_raw"].astype(float)
                 pressure_temp_raw = df["pressure_temp_raw"].astype(float)
-                pressure = multinet.compute_pressure(
-                    pressure_raw, pressure_temp_raw, multinet.calibrations["pressure"]
-                )
+                pressure = multinet.compute_pressure(pressure_raw, pressure_temp_raw, multinet.calibrations["pressure"])
                 df["pressure"] = round(pressure, 1)
 
                 temperature_raw = df["temperature_raw"].astype(float)
-                temperature = multinet.compute_temperature(
-                    temperature_raw, multinet.calibrations["temperature"]
-                )
+                temperature = multinet.compute_temperature(temperature_raw, multinet.calibrations["temperature"])
                 df["temperature"] = round(temperature, 3)
 
                 conductivity_raw = df["conductivity_raw"].astype(float)
-                conductivity = multinet.compute_conductivity(
-                    conductivity_raw, multinet.calibrations["conductivity"]
-                )
+                conductivity = multinet.compute_conductivity(conductivity_raw, multinet.calibrations["conductivity"])
                 df["conductivity"] = round(conductivity, 3)
 
                 volume = multinet.compute_volume(flow_vol_raw, multinet.calibrations["volume"])

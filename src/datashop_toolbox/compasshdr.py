@@ -127,7 +127,7 @@ class CompassCalHeader(ValidatedBase, BaseHeader):
         """
         message = f"In Compass Cal Header field {field.upper()} was changed from '{old_value}' to '{new_value}'"
         # self.logger.info(message)
-        self.shared_log_list.append(message)
+        self.shared_history_messages.append(message)
 
     def set_direction(self, direction: float, direction_number: int = 0) -> None:
         """Add or replace an entry in ``directions``.
@@ -204,17 +204,13 @@ class CompassCalHeader(ValidatedBase, BaseHeader):
                             if BaseHeader.matches_sytm_format(value):
                                 self.calibration_date = value
                         except ValueError as ve:
-                            raise ValueError(
-                                f"Invalid date format: {value}. Expected {BaseHeader.SYTM_FORMAT}"
-                            ) from ve
+                            raise ValueError(f"Invalid date format: {value}. Expected {BaseHeader.SYTM_FORMAT}") from ve
                     case "APPLICATION_DATE":
                         try:
                             if BaseHeader.matches_sytm_format(value):
                                 self.application_date = value
                         except ValueError as ve:
-                            raise ValueError(
-                                f"Invalid date format: {value}. Expected {BaseHeader.SYTM_FORMAT}"
-                            ) from ve
+                            raise ValueError(f"Invalid date format: {value}. Expected {BaseHeader.SYTM_FORMAT}") from ve
                     case "DIRECTIONS":
                         self.directions = [float(x) for x in value.split()]
                     case "CORRECTIONS":
@@ -241,9 +237,12 @@ class CompassCalHeader(ValidatedBase, BaseHeader):
 
 
 def main():
-    print()
+    """Demonstrate Header history tracking."""
+
+    BaseHeader.reset_history_messages()
+
     compass_cal_header = CompassCalHeader()
-    print(compass_cal_header.print_object())
+
     compass_cal_fields = [
         "PARAMETER_NAME = PARAMETER_CODE",
         "PARAMETER_CODE = SOG_01",
@@ -254,7 +253,16 @@ def main():
     ]
     compass_cal_header.populate_object(compass_cal_fields)
     print(compass_cal_header.print_object())
-    print()
+
+    compass_cal_header.log_compass_message("calibration_equation", compass_cal_header.corrections[1], "265.0")
+    compass_cal_header.set_correction(265.0, 2)
+
+    print(compass_cal_header.print_object())
+
+    print("\nHistory Messages:")
+
+    for entry in BaseHeader.shared_history_messages:
+        print(entry)
 
 
 if __name__ == "__main__":

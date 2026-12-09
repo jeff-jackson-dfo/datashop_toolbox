@@ -125,7 +125,7 @@ for file_name in files:
     file1.close()
 
     # Reset the shared log list
-    BaseHeader.reset_log_list()
+    BaseHeader.reset_history_messages()
 
     os.chdir(path_to_orig)
 

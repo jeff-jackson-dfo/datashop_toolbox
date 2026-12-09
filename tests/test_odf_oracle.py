@@ -713,7 +713,7 @@ class TestRemoveParameter:
 
     def test_logs_the_removal(self, odf):
         remove_parameter(odf, "TEMP_01")
-        assert 'Parameter "TEMP_01" was removed.' in BaseHeader.shared_log_list
+        assert 'Parameter "TEMP_01" was removed.' in BaseHeader.shared_history_messages
 
     def test_unknown_code_leaves_the_data_unchanged(self, odf):
         remove_parameter(odf, "NOPE_01")
@@ -722,4 +722,4 @@ class TestRemoveParameter:
 
     def test_unknown_code_is_not_logged_as_removed(self, odf):
         remove_parameter(odf, "NOPE_01")
-        assert BaseHeader.shared_log_list == []
+        assert BaseHeader.shared_history_messages == []

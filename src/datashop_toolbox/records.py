@@ -41,28 +41,6 @@ class DataRecords(ValidatedBase, BaseHeader):
         arbitrary_types_allowed=True  # allow pandas DataFrame
     )
 
-    def __init__(self, config=None, **data):
-        """Initialize the data records container.
-
-        Args:
-            config: Unused; accepted for interface consistency with
-                :class:`~datashop_toolbox.basehdr.BaseHeader`. Call
-                :meth:`set_logger_and_config` to attach a logger and
-                config after construction.
-            **data: Field values used to initialize the Pydantic model.
-        """
-        super().__init__(**data)  # Calls Pydantic's __init__
-
-    def set_logger_and_config(self, logger, config):
-        """Attach a shared logger and config to this object.
-
-        Args:
-            logger: Logger instance to use for this object.
-            config: Logger configuration associated with ``logger``.
-        """
-        self.logger = logger
-        self.config = config
-
     # ------------------------
     # Validators
     # ------------------------
@@ -129,17 +107,33 @@ class DataRecords(ValidatedBase, BaseHeader):
         """
         return len(self.data_frame)
 
-    def log_data_message(self, field: str, old_value, new_value) -> None:
-        """Log a change made to a data field.
+    def log_data_message(self, field: str, row_num: int, old_value, new_value) -> None:
+        """Record a data record modification.
 
         Args:
-            field: Name of the field that was changed.
-            old_value: Value of the field before the change.
-            new_value: Value of the field after the change.
+            field:
+                Name of the field that was modified.
+
+            rec_num:
+                Row number in data frame.
+
+            old_value:
+                Previous field value.
+
+            new_value:
+                Replacement field value.
         """
-        message = f"In DataRecords field {field.upper()} was changed from '{old_value}' to '{new_value}'"
-        # self.logger.info(message)
-        self.shared_log_list.append(message)
+
+        field = field.upper()
+        words = field.split("_")
+        field_string = ""
+        for i, w in enumerate(words):
+            if i > 0:
+                field_string = field_string + "-"
+            field_string = field_string + w.upper()
+
+        message = f"In data record (row) << {row_num} >> field {field_string} was changed from << {old_value} >> to << {new_value} >>."
+        self.record_change(message)
 
     def populate_object(
         self,
@@ -219,12 +213,19 @@ class DataRecords(ValidatedBase, BaseHeader):
             + "\n"
         )
 
+    def set_value(self, field: str, row_num: int, new_value) -> None:
+        """Set a data value by column name and 1-based row number, logging the change."""
+        old_value = self.data_frame.at[row_num - 1, field]
+        self.data_frame.at[row_num - 1, field] = new_value
+        self.log_data_message(field, row_num, old_value, new_value)
+
 
 def main():
+    """Demonstrate DataRecords functionality and history tracking."""
+
+    BaseHeader.reset_history_messages()
 
     records = DataRecords()
-    records.config = BaseHeader._default_config
-    records.logger = BaseHeader._default_logger
 
     df = pd.DataFrame(
         {
@@ -237,13 +238,26 @@ def main():
     records.parameter_list = ["PRES_01", "TEMP_01", "PSAL_01"]
     records.print_formats = {"PRES_01": "10.1", "TEMP_01": "10.4", "PSAL_01": "10.4"}
 
+    print("")
+    print("=" * 80)
+    print("")
     print(records.print_object())
+    print("=" * 80)
+    print("")
     print(records.print_object_old_style())
+    print("")
+    print("=" * 80)
+    print("")
 
     # Example log usage
-    records.log_data_message("TEMP_01", 8.2, 9.1)
-    for log_entry in BaseHeader.shared_log_list:
-        print(log_entry)
+    records.set_value("TEMP_01", 1, 9.1)
+
+    print(records.print_object_old_style())
+
+    print("\nHistory Messages:")
+
+    for entry in BaseHeader.shared_history_messages:
+        print(entry)
 
 
 if __name__ == "__main__":

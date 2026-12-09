@@ -1465,7 +1465,8 @@ def main() -> None:
     summary = run_stage2(profiles, c2)
     summary.to_csv(f"{args.out_prefix}_stage2.csv", index=False)
     flagged_values(profiles).to_csv(f"{args.out_prefix}_stage2_flagged_values.csv", index=False)
-    print(f"{len(profiles)} profiles; {int((summary['stage2_failed'] != '').sum())} with Stage 2 flags")
+    n_flagged = int(np.count_nonzero(summary["stage2_failed"] != ""))
+    print(f"{len(profiles)} profiles; {n_flagged} with Stage 2 flags")
 
 
 if __name__ == "__main__":

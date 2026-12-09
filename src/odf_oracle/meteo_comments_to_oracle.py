@@ -37,7 +37,8 @@ def meteo_comments_to_oracle(odfobj: OdfHeader, connection, infile):
 
                 # Execute the Insert SQL statement.
                 cursor.execute(
-                    "INSERT INTO ODF_METEO_COMMENTS (METEO_COMMENT_NUMBER, METEO_COMMENT, ODF_FILENAME) VALUES (:comment_no, :comments, :filename)",
+                    "INSERT INTO ODF_METEO_COMMENTS (METEO_COMMENT_NUMBER, METEO_COMMENT, ODF_FILENAME) \
+                    VALUES (:comment_no, :comments, :filename)",
                     {"comment_no": 1, "comments": meteo_comments.strip("'"), "filename": infile},
                 )
                 connection.commit()

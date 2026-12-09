@@ -58,7 +58,7 @@ def polynomial_cal_to_oracle(odfobj: OdfHeader, connection, infile: str):
         # Multiple POLYNOMIAL_CAL_HEADERs to process.
         elif type(odfobj.polynomial_cal_headers) is list:
             # Loop through the HISTORY_HEADERs.
-            for i, polynomial_cal_header in enumerate(odfobj.polynomial_cal_headers):
+            for polynomial_cal_header in odfobj.polynomial_cal_headers:
                 # Get the information from the current POLYNOMIAL_CAL_HEADER.
                 param = polynomial_cal_header.parameter_code
                 cdt = polynomial_cal_header.calibration_date

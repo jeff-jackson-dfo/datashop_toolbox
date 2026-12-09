@@ -1419,7 +1419,7 @@ def main() -> None:
     stations = load_stations(args.folder, args.pattern)
     df = run_stage1(stations, cfg)
     df.to_csv(args.out, index=False)
-    n_fail = int((df["QCF"] != "0").sum())
+    n_fail = int(np.count_nonzero(df["QCF"] != "0"))
     print(f"{len(df)} stations, {n_fail} with at least one Stage 1 failure -> {args.out}")
     if n_fail:
         print(df.loc[df["QCF"] != "0", ["station", "QCP", "QCF", "failed_tests", "messages"]].to_string(index=False))

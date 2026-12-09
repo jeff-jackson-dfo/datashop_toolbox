@@ -38,28 +38,6 @@ class PolynomialCalHeader(ValidatedBase, BaseHeader):
     number_coefficients: int = 0
     coefficients: list[float] = Field(default_factory=list)
 
-    def __init__(self, config=None, **data):
-        """Initialize the polynomial calibration header.
-
-        Args:
-            config: Unused; accepted for interface consistency with
-                :class:`~datashop_toolbox.basehdr.BaseHeader`. Call
-                :meth:`set_logger_and_config` to attach a logger and
-                config after construction.
-            **data: Field values used to initialize the Pydantic model.
-        """
-        super().__init__(**data)  # Calls Pydantic's __init__
-
-    def set_logger_and_config(self, logger, config):
-        """Attach a shared logger and config to this header.
-
-        Args:
-            logger: Logger instance to use for this header.
-            config: Logger configuration associated with ``logger``.
-        """
-        self.logger = logger
-        self.config = config
-
     @field_validator("parameter_code", mode="before")
     @classmethod
     def strip_param_code(cls, v):
@@ -139,16 +117,37 @@ class PolynomialCalHeader(ValidatedBase, BaseHeader):
         return [float(x) for x in v]
 
     def log_poly_message(self, field: str, old_value, new_value) -> None:
-        """Log a change made to a polynomial calibration header field.
+        """Record a polynomial-cal-header modification.
 
         Args:
-            field: Name of the field that was changed.
-            old_value: Value of the field before the change.
-            new_value: Value of the field after the change.
+            field:
+                Name of the field that was modified.
+
+            old_value:
+                Previous field value.
+
+            new_value:
+                Replacement field value.
         """
-        message = f"In Polynomial Cal Header field {field.upper()} was changed from '{old_value}' to '{new_value}'"
-        # self.logger.info(message)
-        self.shared_log_list.append(message)
+
+        field = field.upper()
+        words = field.split("_")
+        field_string = ""
+        for i, w in enumerate(words):
+            if i > 0:
+                field_string = field_string + "-"
+            field_string = field_string + w.capitalize()
+
+        if field in {
+            "PARAMETER_CODE",
+            "CALIBRATION_DATE",
+            "APPLICATION_DATE",
+        }:
+            message = f'In Polynomial-Cal-Header field {field_string} was changed from "{old_value}" to "{new_value}"'
+        else:
+            message = f"In Polynomial-Cal-Header field {field_string} was changed from {old_value} to {new_value}"
+
+        self.record_change(message)
 
     def set_coefficient(self, coefficient: float, coefficient_number: int = 0) -> None:
         """Add or replace a coefficient and update ``number_coefficients``.
@@ -229,13 +228,11 @@ class PolynomialCalHeader(ValidatedBase, BaseHeader):
 
 
 def main():
+    """Demonstrate GeneralCalHeader history tracking."""
 
-    print()
+    BaseHeader.reset_history_messages()
+
     poly1 = PolynomialCalHeader()
-    poly1.config = BaseHeader._default_config
-    poly1.logger = BaseHeader._default_logger
-
-    print(poly1.print_object())
     poly1.parameter_code = "PRES_01"
     poly1.calibration_date = "11-JUN-1995 05:35:46.82"
     poly1.application_date = "11-JUN-1995 05:35:46.82"
@@ -244,20 +241,19 @@ def main():
     print(poly1.print_object())
 
     poly2 = PolynomialCalHeader()
-    poly2.config = BaseHeader._default_config
-    poly2.logger = BaseHeader._default_logger
     poly2.parameter_code = "TEMP_01"
     poly2.calibration_date = "11-JUN-1995 05:35:46.83"
     poly2.application_date = "11-JUN-1995 05:35:46.83"
     poly2.number_coefficients = 4
     poly2.coefficients = [0.0, 80.0, 0.60000000e01, 0.15000001e00]
+    print(poly2.print_object())
+
     poly2.log_poly_message("coefficient 2", poly2.coefficients[1], 9.750)
     poly2.set_coefficient(9.750, 2)
     print(poly2.print_object())
 
-    for log_entry in BaseHeader.shared_log_list:
-        print(log_entry)
-    print()
+    for entry in BaseHeader.shared_history_messages:
+        print(entry)
 
 
 if __name__ == "__main__":

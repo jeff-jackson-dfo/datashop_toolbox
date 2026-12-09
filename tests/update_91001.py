@@ -130,9 +130,7 @@ for file_name in files:
     odf.event_header.set_number = "999"
     odf.event_header.set_event_comment("Location Antarctica")
     odf.event_header.creation_date = odfutils.check_datetime(odf.event_header.creation_date)
-    odf.event_header.orig_creation_date = odfutils.check_datetime(
-        odf.event_header.orig_creation_date
-    )
+    odf.event_header.orig_creation_date = odfutils.check_datetime(odf.event_header.orig_creation_date)
     odf.event_header.start_date_time = odfutils.check_datetime(odf.event_header.start_date_time)
     odf.event_header.end_date_time = odfutils.check_datetime(odf.event_header.end_date_time)
 
@@ -199,7 +197,7 @@ for file_name in files:
     file1.close()
 
     # Reset the shared log list
-    BaseHeader.reset_log_list()
+    BaseHeader.reset_history_messages()
 
     os.chdir(path_to_orig)
 

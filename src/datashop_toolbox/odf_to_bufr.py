@@ -70,12 +70,12 @@ from datashop_toolbox.odfhdr import OdfHeader
 # Constants
 # ----------------------------------------------------------------------
 
-BUFR_TEMPLATE = 315007          # ship-based CTD / TESAC template
-MASTER_TABLE_VERSION = 41       # version bundled with pybufrkit that defines 315007
-DEFAULT_ORIGINATING_CENTRE = 54       # WMO Common Table C-11: 54 = Montreal (CMC), Canada
-DEFAULT_AGENCY_CODE = 124001          # Code table 001036: Canada, MEDS
-O2_ML_PER_L_TO_UMOL_PER_L = 44.6596   # standard factor: 1 mL/L O2 = 44.6596 umol/L
-DEFAULT_SEAWATER_DENSITY = 1025.0     # kg/m^3, used only if SIGP_01 is unavailable
+BUFR_TEMPLATE = 315007  # ship-based CTD / TESAC template
+MASTER_TABLE_VERSION = 41  # version bundled with pybufrkit that defines 315007
+DEFAULT_ORIGINATING_CENTRE = 54  # WMO Common Table C-11: 54 = Montreal (CMC), Canada
+DEFAULT_AGENCY_CODE = 124001  # Code table 001036: Canada, MEDS
+O2_ML_PER_L_TO_UMOL_PER_L = 44.6596  # standard factor: 1 mL/L O2 = 44.6596 umol/L
+DEFAULT_SEAWATER_DENSITY = 1025.0  # kg/m^3, used only if SIGP_01 is unavailable
 
 
 def missing():
@@ -87,6 +87,7 @@ def missing():
 # Reading the ODF file
 # ----------------------------------------------------------------------
 
+
 def read_odf(odf_path: Path) -> OdfHeader:
     odf = OdfHeader()
     odf.read_odf(odf_path)
@@ -96,6 +97,7 @@ def read_odf(odf_path: Path) -> OdfHeader:
 # ----------------------------------------------------------------------
 # Building the flat BUFR data-section value list for template 315007
 # ----------------------------------------------------------------------
+
 
 def build_flat_values(
     odf: OdfHeader,
@@ -135,9 +137,9 @@ def build_flat_values(
     params = odf.data.parameter_list
 
     # --- instrument-type / recorder-type codes (see REVIEW BEFORE USE) ---
-    instrument_type_code = missing()   # BUFR code table 022067
-    recorder_type_code = missing()     # BUFR code table 022068
-    o2_instrument_code = missing()     # BUFR code table 003012
+    instrument_type_code = missing()  # BUFR code table 022067
+    recorder_type_code = missing()  # BUFR code table 022068
+    o2_instrument_code = missing()  # BUFR code table 003012
 
     # --- date/time (event start) ---
     dt = datetime.strptime(event.start_date_time, BaseHeader.SYTM_FORMAT)
@@ -148,12 +150,12 @@ def build_flat_values(
     direction_of_profile = 1 if qualifier2 == "DN" else (0 if qualifier2 == "UP" else missing())
 
     # --- station / instrument identification strings ---
-    station_id = (cruise.platform or "")[:9]           # 001011, 9 bytes (72 bits)
-    site_name = (event.station_name or "")[:32]         # 001019, 32 bytes (256 bits)
+    station_id = (cruise.platform or "")[:9]  # 001011, 9 bytes (72 bits)
+    site_name = (event.station_name or "")[:32]  # 001019, 32 bytes (256 bits)
     cruise_mission_id = (cruise.cruise_number or "")[:20]  # 001115, 20 bytes (160 bits)
     profile_id = f"{cruise.cruise_number}_{event.event_number}"[:8]  # 001079, 8 bytes (64 bits)
     try:
-        obs_seq_number = int(event.event_number)         # 001023
+        obs_seq_number = int(event.event_number)  # 001023
     except (TypeError, ValueError):
         obs_seq_number = missing()
 
@@ -163,49 +165,52 @@ def build_flat_values(
 
     # ---------------- Identification ----------------
     # 301003: Ship's call sign and motion
-    values += [station_id, missing(), missing()]        # 001011, 001012, 001013
+    values += [station_id, missing(), missing()]  # 001011, 001012, 001013
     # Extended identification
-    values += [site_name, missing(), missing()]          # 001019, 001103, 001087
+    values += [site_name, missing(), missing()]  # 001019, 001103, 001087
     values += [agency_code, cruise_mission_id, missing(), missing()]  # 001036, 001115, 001080, 005036
     # 301011: Year, month, day / 301012: Hour, minute
     values += [dt.year, dt.month, dt.day, dt.hour, dt.minute]
     # 301021: Latitude/longitude (high accuracy)
     values += [event.initial_latitude, event.initial_longitude]
     # Profile information
-    values += [profile_id, obs_seq_number, event.sounding if event.sounding not in 
-               (None, BaseHeader.NULL_VALUE) else missing()]
+    values += [
+        profile_id,
+        obs_seq_number,
+        event.sounding if event.sounding not in (None, BaseHeader.NULL_VALUE) else missing(),
+    ]
 
     # ---------------- Surface pressure / waves / air temp-humidity / wind ----------------
     # None of this applies to a CTD cast -- each block's delayed
     # replication factor is simply set to 0 (i.e. present, empty).
-    values += [0]   # 101000 -> 031000 surface pressure block, factor = 0
-    values += [0]   # 101000 -> 031000 waves block, factor = 0
-    values += [0]   # 101000 -> 031000 air temperature/humidity block, factor = 0
-    values += [0]   # 101000 -> 031000 wind block, factor = 0
+    values += [0]  # 101000 -> 031000 surface pressure block, factor = 0
+    values += [0]  # 101000 -> 031000 waves block, factor = 0
+    values += [0]  # 101000 -> 031000 air temperature/humidity block, factor = 0
+    values += [0]  # 101000 -> 031000 wind block, factor = 0
 
     # ---------------- Surface temperature/salinity/current (single value) ----------------
     # Not populated -- the full profile (including the surface-most
     # scan) is carried in the temperature/salinity profile block below.
-    values += [missing()]                     # 022067 instrument type (surface block)
-    values += [missing()]                     # 002171 instrument serial (surface block)
-    values += [missing(), missing(), missing()]   # 302090: 002038, 007063, 022045
-    values += [missing(), missing(), missing()]   # 306033: 002033, 007063, 022064
+    values += [missing()]  # 022067 instrument type (surface block)
+    values += [missing()]  # 002171 instrument serial (surface block)
+    values += [missing(), missing(), missing()]  # 302090: 002038, 007063, 022045
+    values += [missing(), missing(), missing()]  # 306033: 002033, 007063, 022064
     values += [missing(), missing(), missing(), missing(), missing()]  # 306034
-    values += [missing()]                     # 002171 (cancel)
-    values += [missing()]                     # 022067 (cancel)
+    values += [missing()]  # 002171 (cancel)
+    values += [missing()]  # 022067 (cancel)
 
     # ---------------- Temperature and salinity profile data ----------------
-    values += [4]                              # 002038 method = STD/CTD sensor
-    values += [instrument_type_code]            # 022067 (see REVIEW BEFORE USE)
-    values += [recorder_type_code]               # 022068 (see REVIEW BEFORE USE)
-    values += [instrument_serial]                # 002171
-    values += [1]                               # 002033 method of salinity/depth = in-situ sensor, better than 0.02 per mille  # noqa: E501
-    values += [0]                               # 002032 indicator for digitization = values at selected depths
-    values += [direction_of_profile]             # 022056
-    values += [1]                               # 003011 method of depth calc = from water pressure / equation of state
+    values += [4]  # 002038 method = STD/CTD sensor
+    values += [instrument_type_code]  # 022067 (see REVIEW BEFORE USE)
+    values += [recorder_type_code]  # 022068 (see REVIEW BEFORE USE)
+    values += [instrument_serial]  # 002171
+    values += [1]  # 002033 method of salinity/depth = in-situ sensor, better than 0.02 per mille  # noqa: E501
+    values += [0]  # 002032 indicator for digitization = values at selected depths
+    values += [direction_of_profile]  # 022056
+    values += [1]  # 003011 method of depth calc = from water pressure / equation of state
 
     ts_rows = _profile_rows(df, params)
-    values += [len(ts_rows)]                     # 031002 delayed replication factor
+    values += [len(ts_rows)]  # 031002 delayed replication factor
     for depth_m, pres_pa, temp_k, psal, qdeph, qpres, qte90, qpsal in ts_rows:
         values += [depth_m, 13, qdeph]
         values += [pres_pa, 10, qpres]
@@ -214,22 +219,22 @@ def build_flat_values(
 
     # ---------------- Current profile data ----------------
     # No current-meter data on a standard CTD cast.
-    values += [0]                                # 107000 -> 031000, factor = 0
+    values += [0]  # 107000 -> 031000, factor = 0
 
     # ---------------- Dissolved oxygen profile data ----------------
     o2_rows = _oxygen_rows(df, params)
     if o2_rows:
-        values += [1]                            # 104000 -> 031000, factor = 1 (one execution of the wrapper)
-        values += [0]                            # 002032 indicator for digitization
-        values += [o2_instrument_code]            # 003012 (see REVIEW BEFORE USE)
-        values += [1]                            # 003011 method of depth calc
-        values += [len(o2_rows)]                  # 031002 delayed replication factor
+        values += [1]  # 104000 -> 031000, factor = 1 (one execution of the wrapper)
+        values += [0]  # 002032 indicator for digitization
+        values += [o2_instrument_code]  # 003012 (see REVIEW BEFORE USE)
+        values += [1]  # 003011 method of depth calc
+        values += [len(o2_rows)]  # 031002 delayed replication factor
         for depth_m, pres_pa, doxy_umol_kg, qdeph, qpres, qdoxy in o2_rows:
             values += [depth_m, 13, qdeph]
             values += [pres_pa, 10, qpres]
             values += [doxy_umol_kg, 16, qdoxy]
     else:
-        values += [0]                            # 104000 -> 031000, factor = 0 (no oxygen data)
+        values += [0]  # 104000 -> 031000, factor = 0 (no oxygen data)
 
     return values
 
@@ -273,9 +278,9 @@ def _profile_rows(df, params):
     rows = []
     for i in range(len(df)):
         depth_m = float(df[depth_col].iloc[i])
-        pres_pa = float(df[pres_col].iloc[i]) * 10000.0   # dbar -> Pa
-        temp_k = float(df[temp_col].iloc[i]) + 273.15      # degC (ITS-90) -> K
-        psal = float(df[psal_col].iloc[i])                 # PSU used directly as BUFR "0/00"
+        pres_pa = float(df[pres_col].iloc[i]) * 10000.0  # dbar -> Pa
+        temp_k = float(df[temp_col].iloc[i]) + 273.15  # degC (ITS-90) -> K
+        psal = float(df[psal_col].iloc[i])  # PSU used directly as BUFR "0/00"
 
         qdeph = _qflag(df[qdeph_col].iloc[i]) if qdeph_col else missing()
         qpres = _qflag(df[qpres_col].iloc[i]) if qpres_col else missing()
@@ -335,6 +340,7 @@ def _oxygen_rows(df, params):
 # Assembling and encoding the full BUFR message
 # ----------------------------------------------------------------------
 
+
 def build_bufr_json(odf: OdfHeader, originating_centre: int, agency_code: int) -> list:
     event = odf.event_header
     dt = datetime.strptime(event.start_date_time, BaseHeader.SYTM_FORMAT)
@@ -342,39 +348,43 @@ def build_bufr_json(odf: OdfHeader, originating_centre: int, agency_code: int) -
     section0 = ["BUFR", 0, 4]  # length auto-calculated, edition 4
 
     section1 = [
-        0,                       # section_length (auto)
-        0,                       # master_table_number (0 = WMO standard)
-        originating_centre,      # originating_centre (Table C-11)
-        0,                       # originating_subcentre
-        0,                       # update_sequence_number
-        False,                   # is_section2_presents
-        "0000000",               # flag_bits
-        31,                      # data_category: Table A, 31 = Oceanographic data
-        0,                       # data_i18n_subcategory
-        0,                       # data_local_subcategory
-        MASTER_TABLE_VERSION,    # master_table_version
-        0,                       # local_table_version
-        dt.year, dt.month, dt.day, dt.hour, dt.minute,
-        0,                       # second
+        0,  # section_length (auto)
+        0,  # master_table_number (0 = WMO standard)
+        originating_centre,  # originating_centre (Table C-11)
+        0,  # originating_subcentre
+        0,  # update_sequence_number
+        False,  # is_section2_presents
+        "0000000",  # flag_bits
+        31,  # data_category: Table A, 31 = Oceanographic data
+        0,  # data_i18n_subcategory
+        0,  # data_local_subcategory
+        MASTER_TABLE_VERSION,  # master_table_version
+        0,  # local_table_version
+        dt.year,
+        dt.month,
+        dt.day,
+        dt.hour,
+        dt.minute,
+        0,  # second
         # 'local_bytes' omitted: it is the section's optional trailing field
     ]
 
     section3 = [
-        0,                        # section_length (auto)
-        "00000000",               # reserved_bits
-        1,                        # n_subsets
-        True,                     # is_observation
-        False,                    # is_compressed
-        "000000",                 # flag_bits
-        [BUFR_TEMPLATE],          # unexpanded_descriptors
+        0,  # section_length (auto)
+        "00000000",  # reserved_bits
+        1,  # n_subsets
+        True,  # is_observation
+        False,  # is_compressed
+        "000000",  # flag_bits
+        [BUFR_TEMPLATE],  # unexpanded_descriptors
     ]
 
     flat_values = build_flat_values(odf, agency_code=agency_code)
 
     section4 = [
-        0,                        # section_length (auto)
-        "00000000",               # reserved_bits
-        [flat_values],            # template_data: one flat value list per subset
+        0,  # section_length (auto)
+        "00000000",  # reserved_bits
+        [flat_values],  # template_data: one flat value list per subset
     ]
 
     section5 = ["7777"]
@@ -399,10 +409,13 @@ def odf_to_bufr(
     if output_path is None:
         output_path = odf_path.with_suffix(".bufr")
 
-    with open(output_path, "wb") as f:
-        f.write(bufr_message.serialized_bytes)
+    serialized = bufr_message.serialized_bytes
+    assert serialized is not None
 
-    print(f"Wrote {output_path} ({len(bufr_message.serialized_bytes)} bytes)")
+    with open(output_path, "wb") as f:
+        f.write(serialized)
+
+    print(f"Wrote {output_path} ({len(serialized)} bytes)")
 
     if verify:
         decoder = Decoder()
@@ -420,18 +433,21 @@ def odf_to_bufr(
 # CLI
 # ----------------------------------------------------------------------
 
+
 def main():
-    parser = argparse.ArgumentParser(
-        description="Convert a DFO ODF CTD file to a WMO BUFR message (template 315007)."
-    )
+    parser = argparse.ArgumentParser(description="Convert a DFO ODF CTD file to a WMO BUFR message (template 315007).")
     parser.add_argument("odf_file", type=Path, help="Path to the input .ODF file")
     parser.add_argument("--output", "-o", type=Path, default=None, help="Output .bufr path")
     parser.add_argument(
-        "--originating-centre", type=int, default=DEFAULT_ORIGINATING_CENTRE,
+        "--originating-centre",
+        type=int,
+        default=DEFAULT_ORIGINATING_CENTRE,
         help=f"WMO Common Table C-11 originating centre code (default: {DEFAULT_ORIGINATING_CENTRE} = Montreal/CMC)",
     )
     parser.add_argument(
-        "--agency", type=int, default=DEFAULT_AGENCY_CODE,
+        "--agency",
+        type=int,
+        default=DEFAULT_AGENCY_CODE,
         help=f"BUFR code table 001036 agency code (default: {DEFAULT_AGENCY_CODE} = Canada, MEDS)",
     )
     parser.add_argument("--no-verify", action="store_true", help="Skip the round-trip decode check")
