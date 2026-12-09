@@ -231,15 +231,14 @@ Represents the data records stored within an ODF object.
 
 | Method | Description |
 |---|---|
-| `__init__(config = None, **data)` | Initialize the data records container. |
-| `set_logger_and_config(logger, config)` | Attach a shared logger and config to this object. |
 | *(field_validator('data_frame'))* `validate_dataframe(cls, v: pd.DataFrame) -> pd.DataFrame` | Validate that ``data_frame`` is a pandas DataFrame. |
 | *(field_validator('parameter_list', mode='before'))* `validate_parameters(cls, v: list[str]) -> list[str]` | Normalize each parameter code in ``parameter_list``. |
 | *(field_validator('print_formats', mode='before'))* `validate_print_formats(cls, v: dict[str, str]) -> dict[str, str]` | Validate and normalize the ``print_formats`` mapping. |
-| `log_data_message(field: str, old_value, new_value) -> None` | Log a change made to a data field. |
+| `log_data_message(field: str, row_num: int, old_value, new_value) -> None` | Record a data record modification. |
 | `populate_object(parameter_list: list[str], data_formats: dict[str, str], data_lines_list: list[str]) -> Self` | Populate the data frame from parsed ODF data lines. |
 | `print_object() -> str` | Return V3 style CSV representation of the data. |
 | `print_object_old_style() -> str` | Return V2 style fixed-width string representation of the data. |
+| `set_value(field: str, row_num: int, new_value) -> None` | Set a data value by column name and 1-based row number, logging the change. |
 
 #### `polynomialhdr.py`
 
@@ -331,7 +330,7 @@ A class to represent a Meteo Header in an ODF object.
 
 | Function | Description |
 |---|---|
-| `concatenate_qat_files(mission_number: str, qat_folder_path: str)` | Concatenate all .qat files in a folder into one CSV file. |
+| `concatenate_qat_files(mission_number: str, qat_folder_path: Path)` | Concatenate all .qat files in a folder into one CSV file. |
 
 #### `fix_btl_header.py`
 
@@ -349,6 +348,7 @@ Metadata describing an ODF parameter code.
 
 | Function | Description |
 |---|---|
+| `_fill_param_info(cursor, row) -> ParamInfo` |  |
 | `lookup_parameter(database: str, parameter: str) -> ParamInfo` | Get the parameter information from the a database. |
 
 #### `netcdfhdr.py`
@@ -431,9 +431,9 @@ Multinet Class: subclass of OdfHeader.
 
 | Method | Description |
 |---|---|
-| `__init__(calibrations = None) -> NoReturn` | Initialize the multinet header. |
+| `__init__(calibrations = None) -> None` | Initialize the multinet header. |
 | *(property)* `calibrations()` | dict: Calibration coefficients, keyed by channel name. |
-| `calibrations(cals: dict) -> NoReturn` |  |
+| `calibrations(cals: dict) -> None` |  |
 | `get_date_format() -> str` | Return the ``strptime`` format used for the ``date`` column. |
 | `get_time_format() -> str` | Return the ``strptime`` format used for the ``time`` column. |
 | `start_date_time(df: pd.Series) -> datetime` | Retrieve the first date-time value from the data frame. |
@@ -445,7 +445,7 @@ Multinet Class: subclass of OdfHeader.
 | *(static)* `read_tab_delimited_file(file_path)` | Reads a text file with header lines and tab-delimited data, |
 | *(static)* `fix_column_names(names: list) -> list` | Normalize raw column-name strings into snake_case identifiers. |
 | *(static)* `split_calibration(cal_string: str) -> list` | Splits a calibration string into a list of floats. |
-| `extract_calibrations(header_lines) -> NoReturn` | Parse temperature/conductivity/pressure/volume calibrations. |
+| `extract_calibrations(header_lines) -> None` | Parse temperature/conductivity/pressure/volume calibrations. |
 | *(static)* `compute_conductivity(conductivity_raw: pd.Series, ccal: list) -> float` | Computes the conductivity in mS/cm by applying a calibration equation to the raw conductivity values. |
 | *(static)* `compute_temperature(temp_raw: pd.Series, tcal: list) -> float` | Computes the temperature in Celsius by applying a calibration equation to the raw temperature voltavaluesge. |
 | *(static)* `compute_pressure(pressure_raw: pd.Series, pressure_temp_raw: pd.Series, pcal: list) -> float` | Computes the pressure in dbar by applying a calibration equation to the raw pressure values. |
@@ -483,17 +483,23 @@ Worker thread to process MTR data without blocking the GUI.
 
 #### `ai_thermograph_data.py`
 
+**class `Candidate`**
+
+**class `DialogResult`**
+
 | Function | Description |
 |---|---|
-| `regional_meta_bioregions()` | Load the DFO marine bioregions GeoJSON lookup file. |
-| `regional_meta_temp_climatology()` | Load the seasonal surface-temperature climatology lookup file. |
-| `point_in_polygon(lon, lat, polygon)` | Check whether a point lies inside a polygon (ray-casting test). |
-| `get_bioregion(lat, lon)` | Determine which DFO marine bioregion contains a point. |
-| `get_surface_temp_profile(lat, lon)` | Look up the seasonal surface-temperature profile for a location. |
-| `get_season(dt)` | Return climatological season name for a datetime. |
-| `prepare_output_folder(in_folder_path: str, out_folder_path: str, qc_operator: str) -> str` | Create (or clear and recreate) the ``Step_2_Assign_QFlag`` output folder. |
-| `qc_ai_thermograph_data(in_folder_path: str, wildcard: str, out_folder_path: str, qc_operator: str)` | Automatically quality-flag a batch of thermograph ODF files. |
-| `main_select_inputs()` | Show the input/output folder selection dialog and block until closed. |
+| `best_candidate(index: pd.DatetimeIndex, mask: NDArray[np.bool_], severity: NDArray[np.float64], magnitude: NDArray[np.float64]) -> Candidate \| None` |  |
+| `pick_event_time(rate: Candidate \| None, jump: Candidate \| None, fallback: pd.Timestamp, later_on_tie) -> pd.Timestamp` |  |
+| `regional_meta_bioregions() -> list[GeoFeature]` |  |
+| `regional_meta_temp_climatology() -> Climatology` | Load the seasonal surface-temperature climatology lookup file. |
+| `point_in_polygon(lon: float, lat: float, polygon: Sequence[Sequence[float]]) -> bool` | Check whether a point lies inside a polygon (ray-casting test). |
+| `get_bioregion(lat: float, lon: float) -> str \| None` | Determine which DFO marine bioregion contains a point. |
+| `get_surface_temp_profile(lat: float, lon: float) -> dict[str, Any]` |  |
+| `get_season(dt: datetime) -> str` | Return climatological season name for a datetime. |
+| `prepare_output_folder(in_folder_path: str, out_folder_path: str) -> Path` |  |
+| `qc_ai_thermograph_data(in_folder_path: str, wildcard: str, out_folder_path: str, qc_operator: str) -> None` | Automatically quality-flag a batch of thermograph ODF files. |
+| `main_select_inputs() -> tuple[str \| None, str \| None, str \| None]` |  |
 
 ### Quality Control & Reporting
 
