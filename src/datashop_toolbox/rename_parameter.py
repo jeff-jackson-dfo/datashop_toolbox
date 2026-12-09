@@ -1,7 +1,5 @@
 import logging
 
-from rich.logging import RichHandler
-
 from datashop_toolbox.odfhdr import OdfHeader
 
 logging.basicConfig(level="INFO", format="%(message)s", handlers=[RichHandler(markup=True)])
@@ -19,6 +17,18 @@ def rename_parameter(odfobj: OdfHeader, code: str, new_code: str) -> OdfHeader:
     Returns:
         The same :class:`OdfHeader` object with modified parameter header in place.
     """
+
+    from rich.console import Console
+    from rich.logging import RichHandler
+
+    console = Console(force_terminal=True)
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(message)s",
+        handlers=[RichHandler(console=console, markup=True)],
+        force=True,
+    )
 
     # Get the current list of parameter codes.
     parameter_list = odfobj.data.parameter_list
@@ -60,7 +70,9 @@ def main():
     sample_odf = Path.cwd() / "tests/data/sample_odf_bad_parameter_name.txt"
 
     odf = OdfHeader()
+
     odf.read_odf(sample_odf)
+
     for p in odf.parameter_headers:
         print(p.print_object())
 
