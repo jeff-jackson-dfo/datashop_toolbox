@@ -1,5 +1,7 @@
 import logging
 
+from rich.logging import RichHandler
+
 from datashop_toolbox.odfhdr import OdfHeader
 
 logging.basicConfig(level="INFO", format="%(message)s", handlers=[RichHandler(markup=True)])
