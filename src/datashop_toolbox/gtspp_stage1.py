@@ -74,6 +74,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import IntEnum, IntFlag
+from importlib.resources import files
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -81,8 +82,6 @@ import numpy as np
 import pandas as pd
 
 log = logging.getLogger("gtspp_stage1")
-
-PACKAGE_ROOT = Path(__file__).resolve().parent
 
 
 # --------------------------------------------------------------------------- #
@@ -140,9 +139,8 @@ FLAG_KEYS = ("platform", *DATE_PARTS, "latitude", "longitude", "sounding")
 # --------------------------------------------------------------------------- #
 # Lookups
 # --------------------------------------------------------------------------- #
-def _platforms_csv_path() -> Path:
-    """Return the path of the platform lookup table, relative to the working directory."""
-    return PACKAGE_ROOT / "src/datashop_toolbox/lookups/platforms.csv"
+def default_platforms_path():
+    return files("datashop_toolbox") / "lookups" / "platforms.csv"
 
 
 def get_platforms() -> list:
@@ -159,9 +157,9 @@ def get_platforms() -> list:
     Raises:
         FileNotFoundError: If the lookup file does not exist.
     """
-    platform_path = _platforms_csv_path()
-    df = pd.read_csv(platform_path)
-    my_list = df.iloc[:, 0].tolist()
+    with default_platforms_path().open("r", encoding="utf-8") as f:
+        known_platforms = pd.read_csv(f)
+    my_list = known_platforms.iloc[:, 0].tolist()
     return my_list
 
 
@@ -182,7 +180,8 @@ def get_platform_speeds() -> dict[str, float]:
         ValueError: If the file has no ``platform_name`` or ``max_velocity``
             column.
     """
-    df = pd.read_csv(_platforms_csv_path())
+    with default_platforms_path().open("r", encoding="utf-8") as f:
+        df = pd.read_csv(f)
     missing = {"platform_name", "max_velocity"} - set(df.columns)
     if missing:
         raise ValueError(f"platforms.csv has no column(s): {sorted(missing)}")

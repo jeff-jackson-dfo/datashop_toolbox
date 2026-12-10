@@ -6,9 +6,6 @@ __pycache__/
 .venv/
 venv/
 
-# VS Code
-.vscode/
-
 # Logs
 *.log
 !logs/.gitkeep
