@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "datashop-toolbox"
-version = "1.1.4.1"
+version = "1.1.4.2"
 description = "Python toolbox for oceanographic data processing"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -56,7 +56,7 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-"datashop_toolbox" = ["database/parameters.db", "gui/**/*.ui", "gui/templates/*.json"]
+"datashop_toolbox" = ["database/parameters.db", "gui/**/*.ui", "gui/templates/*.json", "lookups/*.csv", "map/*.geojson"]
 
 # --- Ruff configuration ---
 [tool.ruff]
