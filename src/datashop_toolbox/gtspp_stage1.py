@@ -82,6 +82,8 @@ import pandas as pd
 
 log = logging.getLogger("gtspp_stage1")
 
+script_path = Path(__file__).resolve()
+
 
 # --------------------------------------------------------------------------- #
 # Flags and test indices
@@ -140,7 +142,7 @@ FLAG_KEYS = ("platform", *DATE_PARTS, "latitude", "longitude", "sounding")
 # --------------------------------------------------------------------------- #
 def _platforms_csv_path() -> Path:
     """Return the path of the platform lookup table, relative to the working directory."""
-    return Path.cwd() / "src/datashop_toolbox/lookups/platforms.csv"
+    return script_path / "src/datashop_toolbox/lookups/platforms.csv"
 
 
 def get_platforms() -> list:
