@@ -26,8 +26,8 @@ matplotlib.use("Agg")
 LegendLoc = Literal["lower left", "lower right", "upper left", "upper right"]
 PanelSpec = tuple[str, str, str, tuple[float, float], LegendLoc, bool]
 
-OUT_DIR = Path("R_Markdown_Files")
-FIG_DIR = Path("R_Markdown_Figures")
+OUT_DIR = Path("CTD_Quality_Overview_Files")
+FIG_DIR = Path("CTD_Quality_Overview_Figures")
 
 # High-contrast seed colors used first; additional unique colors are generated
 # dynamically whenever a mission has more casts than BASE_COLS.
