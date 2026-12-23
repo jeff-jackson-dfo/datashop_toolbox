@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import datetime as dt
+import math
 import pickle
 import re
 from dataclasses import dataclass, field
@@ -235,22 +236,50 @@ def _palette_for_profiles(profiles: list[CtdProfile]) -> dict[str, str]:
     return dict(zip(unique_names, colors, strict=True))
 
 
+def _nice_tenth_step(span: float) -> float:
+    """Round `span / 10` to the nearest clean 1/2/5 * 10^k increment."""
+    raw = span / 10.0
+    if raw <= 0.0 or not math.isfinite(raw):
+        return 1.0
+    exponent = math.floor(math.log10(raw))
+    base = 10.0**exponent
+    candidates = (1.0 * base, 2.0 * base, 5.0 * base, 10.0 * base)
+    return min(candidates, key=lambda c: abs(c - raw))
+
+
 def _compute_padded_limits(
     values: np.ndarray,
     fallback: tuple[float, float],
     pad_fraction: float = 0.05,
-) -> tuple[float, float]:
+    clamp_min: float | None = None,
+) -> tuple[tuple[float, float], np.ndarray]:
+    """Return rounded (low, high) limits and 11 tick positions (~1/10 scale steps)."""
     finite = values[np.isfinite(values)]
     if finite.size == 0:
-        return fallback
-    vmin = float(np.min(finite))
-    vmax = float(np.max(finite))
-    span = vmax - vmin
-    if span == 0.0:
-        pad = max(abs(vmin) * pad_fraction, 0.5)
+        low, high = fallback
     else:
-        pad = span * pad_fraction
-    return (vmin - pad, vmax + pad)
+        vmin = float(np.min(finite))
+        vmax = float(np.max(finite))
+        span = vmax - vmin
+        pad = max(abs(vmin) * pad_fraction, 0.5) if span == 0.0 else span * pad_fraction
+        low = vmin - pad
+        high = vmax + pad
+
+    if clamp_min is not None:
+        low = clamp_min
+
+    step = _nice_tenth_step(high - low)
+    if clamp_min is not None:
+        snapped_low = clamp_min
+    else:
+        snapped_low = round(math.floor(low / step + 1e-9) * step, 10)
+    snapped_high = round(math.ceil(high / step - 1e-9) * step, 10)
+    if snapped_high <= snapped_low:
+        snapped_high = round(snapped_low + 10.0 * step, 10)
+
+    n_steps = max(1, int(round((snapped_high - snapped_low) / step)))
+    ticks = np.round(snapped_low + np.arange(n_steps + 1, dtype=float) * step, 10)
+    return (snapped_low, float(ticks[-1])), ticks
 
 
 def _has_finite_column(profiles: list[CtdProfile], col_name: str) -> bool:
@@ -316,9 +345,14 @@ def _plot_profile_panel(
 
     combined = pd.concat(frames, ignore_index=True)
     palette = _palette_for_profiles(profiles)
-    xlim = _compute_padded_limits(
+    xlim, xticks = _compute_padded_limits(
         np.asarray(combined[var_name], dtype=float),
         fallback=default_xlim,
+    )
+    ylim, yticks = _compute_padded_limits(
+        np.asarray(combined["pressure"], dtype=float),
+        fallback=(0.0, 100.0),
+        clamp_min=0.0,
     )
 
     sns.set_theme(style="ticks", context="talk")
@@ -337,7 +371,9 @@ def _plot_profile_panel(
     ax.legend(loc=legend_loc, fontsize=12, frameon=False, title=None, ncol=1)
 
     ax.set_xlim(*xlim)
-    ax.set_ylim(100, 0)
+    ax.set_xticks(xticks)
+    ax.set_ylim(ylim[1], 0.0)
+    ax.set_yticks(yticks)
     ax.set_xlabel(xlabel, fontsize=20)
     ax.set_ylabel("Pressure", fontsize=20)
     ax.set_title(title, fontsize=24)
@@ -390,8 +426,8 @@ def _plot_ts(
 
     t_all = np.concatenate(valid_t) if valid_t else np.array([0.0, 15.0])
     s_all = np.concatenate(valid_s) if valid_s else np.array([30.0, 35.0])
-    t_lim = _compute_padded_limits(t_all, fallback=(0.0, 15.0))
-    s_lim = _compute_padded_limits(s_all[s_all > 30], fallback=(30.0, 35.0))
+    t_lim, t_ticks = _compute_padded_limits(t_all, fallback=(0.0, 15.0))
+    s_lim, s_ticks = _compute_padded_limits(s_all[s_all > 30], fallback=(30.0, 35.0))
 
     sns.set_theme(style="ticks", context="talk")
     fig, ax = plt.subplots(figsize=(20, 15))
@@ -434,7 +470,9 @@ def _plot_ts(
                 handle.set_alpha(1.0)
 
     ax.set_xlim(*s_lim)
+    ax.set_xticks(s_ticks)
     ax.set_ylim(*t_lim)
+    ax.set_yticks(t_ticks)
     ax.set_xlabel("Salinity", fontsize=20)
     ax.set_ylabel("Temperature", fontsize=20)
     ax.set_title(f"TS Diagrams for all {mission} CTD Down Profiles", fontsize=24)
