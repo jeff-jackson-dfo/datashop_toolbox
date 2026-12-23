@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from datashop_toolbox.generate_ctd_qc_overview import render_year
+from datashop_toolbox.generate_ctd_qc_report import render_year
 
 YEARS = range(1993, 1999)
 HAS_UP = False
