@@ -170,8 +170,8 @@ def read_odf_with_toolbox(filepath: Path) -> CtdProfile:
     )
 
 
-def _find_odf_files(data_dir: Path, year: int, suffix: str) -> list[Path]:
-    pattern = re.compile(rf"CTD_BCD{year}.*_{suffix}\.ODF$", re.IGNORECASE)
+def _find_odf_files(data_dir: Path, mission: str, suffix: str) -> list[Path]:
+    pattern = re.compile(rf"CTD_{mission}.*_{suffix}\.ODF$", re.IGNORECASE)
     if not data_dir.exists():
         return []
     return sorted(p for p in data_dir.iterdir() if p.is_file() and pattern.search(p.name))
@@ -179,6 +179,7 @@ def _find_odf_files(data_dir: Path, year: int, suffix: str) -> list[Path]:
 
 def _load_or_cache(
     year: int,
+    mission: str,
     suffix: str,
     cache_path: Path,
     data_dir: Path,
@@ -191,7 +192,7 @@ def _load_or_cache(
         logs.append(f"CTD {suffix} profiles loaded from cache (`{cache_path.name}`).")
         return profiles, logs
 
-    files = _find_odf_files(data_dir, year, suffix)
+    files = _find_odf_files(data_dir, mission, suffix)
     logs.append(f"Found {len(files)} `{suffix}` ODF file(s) for {year}.")
     profiles = [read_odf_with_toolbox(p) for p in files]
     if files:
@@ -485,6 +486,7 @@ def render_year(
     down_cache = out_dir / f"{mission}_CTD_Down.pkl"
     down_profs, down_logs = _load_or_cache(
         year,
+        mission,
         "DN",
         down_cache,
         data_dir,
@@ -496,6 +498,7 @@ def render_year(
         up_cache = out_dir / f"{mission}_CTD_Up.pkl"
         up_profs, up_logs = _load_or_cache(
             year,
+            mission,
             "UP",
             up_cache,
             data_dir,
@@ -603,3 +606,38 @@ def render_year(
     html_file.write_text(html_doc, encoding="utf-8")
 
     return profs_to_check_down, profs_to_check_up
+
+
+def main():
+
+    YEARS = range(2026, 2027)
+    HAS_UP = True
+    FORCE_RELOAD = True
+    DATA_DIR = Path("C:/DFO-MPO/DEV/Data/2026/JC291/CTD/DATASHOP_PROCESSING/Step_8_Final_Metadata_Update/")
+    errors: dict[int, str] = {}
+
+    for year in YEARS:
+        mission = "JC291"
+        print(f"Rendering {mission} (has_up = {HAS_UP}, force_reload = {FORCE_RELOAD})...")
+        try:
+            render_year(
+                year=year,
+                mission=mission,
+                has_up=HAS_UP,
+                data_dir=DATA_DIR,
+                force_reload=FORCE_RELOAD,
+            )
+        except Exception as exc:
+            errors[year] = str(exc)
+            print(f"Failed for {year}: {exc}")
+
+    if errors:
+        print("\nSummary of failed years:")
+        for yr, msg in errors.items():
+            print(f"  {yr}: {msg}")
+    else:
+        print("\nAll years rendered without error.")
+
+
+if __name__ == "__main__":
+    main()
